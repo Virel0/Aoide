@@ -44,7 +44,7 @@ struct PendingItemTests {
                                 updatedAt: 2_000, originDevice: "phone")
         let fields = try #require(try Wire.payload(item).objectValue)
 
-        #expect(fields[LegacyWireKeys.trackId] == nil)
+        #expect(fields["trackId"] == nil)
         #expect(fields["contentKey"] == nil)
         let pending = try #require(fields["pending"]?.objectValue)
         #expect(Set(pending.keys) == ["requestId", "title", "artist", "album", "durationMs", "why"])
@@ -60,7 +60,7 @@ struct PendingItemTests {
         let fields = try #require(try Wire.payload(item).objectValue)
 
         #expect(Set(fields.keys) == [
-            "id", "playlistId", LegacyWireKeys.trackId, "contentKey", "position", "updatedAt", "deleted", "originDevice",
+            "id", "playlistId", "trackId", "contentKey", "position", "updatedAt", "deleted", "originDevice",
         ])
     }
 
@@ -148,7 +148,7 @@ struct PendingItemTests {
         let op = try #require(try store.pendingOps().last)
         #expect(op.entityId == added.id)
         let fields = try #require(try JSONDecoder().decode(JSONValue.self, from: Data(op.payload.utf8)).objectValue)
-        #expect(fields[LegacyWireKeys.trackId] == nil)
+        #expect(fields["trackId"] == nil)
         #expect(fields["pending"]?.objectValue?["requestId"] == .int(12))
         #expect(try store.itemCount(in: list.id) == 2)
     }
