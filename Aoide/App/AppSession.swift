@@ -111,6 +111,7 @@ final class AppSession {
         CurationDatabase.adopt(accountId: Self.storeOwner(userId: userId, serverURL: serverURL))
         MeletePlaybackBridge.connect(client: restored)
         SyncCoordinator.shared.connect(client: restored)
+        AwayAddress.shared.connect(client: restored, account: Self.storeOwner(userId: userId, serverURL: serverURL))
         state = .signedIn(MeleteUser(id: userId, name: username))
     }
 
@@ -180,6 +181,9 @@ final class AppSession {
         CurationDatabase.adopt(accountId: Self.storeOwner(userId: credentials.userId, serverURL: serverURL))
         MeletePlaybackBridge.connect(client: authenticated)
         SyncCoordinator.shared.connect(client: authenticated)
+        AwayAddress.shared.connect(
+            client: authenticated, account: Self.storeOwner(userId: credentials.userId, serverURL: serverURL)
+        )
         state = .signedIn(user)
     }
 
@@ -197,6 +201,7 @@ final class AppSession {
         // queue of 401ing streams, with the mini player gone and no way to stop it.
         MeletePlaybackBridge.disconnect()
         SyncCoordinator.shared.disconnect()
+        AwayAddress.shared.disconnect()
         DiscoverStore.shared.clear()
         ForYouStore.shared.clear()
         clearStoredCredentials()
@@ -230,6 +235,7 @@ final class AppSession {
         // *else* discards them, which is the one case where they are no longer this
         // device's business.
         SyncCoordinator.shared.disconnect()
+        AwayAddress.shared.disconnect()
 
         // The screen leaves *now*. The server is told afterwards, on its own,
         // with a few seconds to answer: a logout that waited for the request

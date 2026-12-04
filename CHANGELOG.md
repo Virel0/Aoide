@@ -9,6 +9,13 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Added
+- An away address for Melete, in Settings: when Melete's usual address
+  doesn't answer, as away from home, Aoide reaches it there instead, through
+  the WireGuard app with the config from Melete's Tunnel page, and goes back
+  to the usual address once it answers again. Aoide fills it in itself when
+  Melete says it; until then it can be typed.
+
 ### Changed
 - A request Melete is fetching from YouTube says "Downloading from YouTube".
 

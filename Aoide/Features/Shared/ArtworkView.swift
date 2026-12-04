@@ -50,9 +50,12 @@ actor ArtworkCache {
                 return image
             }
             var request = URLRequest(url: url)
-            if let client = Self.clientLock.withLock({ Self.client }), client.isOwnURL(url),
-               let authorization = client.authorization {
-                request.setValue(authorization, forHTTPHeaderField: "Authorization")
+            if let client = Self.clientLock.withLock({ Self.client }), client.isOwnURL(url) {
+                // Kept under the usual address; fetched from the one in use.
+                request.url = client.routed(url)
+                if let authorization = client.authorization {
+                    request.setValue(authorization, forHTTPHeaderField: "Authorization")
+                }
             }
             guard let (data, response) = try? await URLSession.shared.data(for: request),
                   (response as? HTTPURLResponse)?.statusCode == 200,

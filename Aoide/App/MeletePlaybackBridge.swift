@@ -33,7 +33,7 @@ enum MeletePlaybackBridge {
         let authorization = client.authorization
         engine.artworkLoader = { url in
             // Melete's covers need the token; nothing else is sent it.
-            var request = URLRequest(url: url)
+            var request = URLRequest(url: client.routed(url))
             if client.isOwnURL(url), let authorization {
                 request.setValue(authorization, forHTTPHeaderField: "Authorization")
             }

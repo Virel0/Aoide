@@ -66,7 +66,9 @@ final class StreamLinkLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecke
         else { return false }
         Task {
             do {
-                let target = try await link().url
+                // A link kept from before a switch of address moves to the one in use.
+                let held = try await link().url
+                let target = self.lock.withLock { self.client }?.routed(held) ?? held
                 loadingRequest.redirect = URLRequest(url: target)
                 loadingRequest.response = HTTPURLResponse(
                     url: target, statusCode: 302, httpVersion: nil, headerFields: ["Location": target.absoluteString]

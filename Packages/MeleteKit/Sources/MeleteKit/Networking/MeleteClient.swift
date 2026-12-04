@@ -18,6 +18,9 @@ public struct MeleteClient: Sendable {
     public let serverURL: URL
     public let device: DeviceProfile
     public let credentials: MeleteCredentials?
+    /// Which of Melete's addresses requests go to, shared by every copy of this
+    /// client: the usual one unless an away address answers instead.
+    public let route: MeleteRoute
 
     let session: URLSession
 
@@ -25,12 +28,14 @@ public struct MeleteClient: Sendable {
         serverURL: URL,
         device: DeviceProfile,
         credentials: MeleteCredentials? = nil,
-        session: URLSession = .shared
+        session: URLSession = .shared,
+        route: MeleteRoute = MeleteRoute()
     ) {
         self.serverURL = serverURL
         self.device = device
         self.credentials = credentials
         self.session = session
+        self.route = route
     }
 
     public var isAuthenticated: Bool { credentials != nil }
@@ -46,12 +51,13 @@ public struct MeleteClient: Sendable {
             serverURL: credentials.serverURL,
             device: device,
             credentials: credentials,
-            session: session
+            session: session,
+            route: route
         )
     }
 
     public func signedOut() -> MeleteClient {
-        MeleteClient(serverURL: serverURL, device: device, credentials: nil, session: session)
+        MeleteClient(serverURL: serverURL, device: device, credentials: nil, session: session, route: route)
     }
 
     /// The `Authorization` header value for a request made outside this client,
@@ -151,7 +157,7 @@ public struct MeleteClient: Sendable {
     }
 
     func request(_ method: String, path: String, query: [URLQueryItem] = []) -> URLRequest {
-        var request = URLRequest(url: url(path: path, query: query))
+        var request = URLRequest(url: routed(url(path: path, query: query)))
         request.httpMethod = method
         if let authorization {
             request.setValue(authorization, forHTTPHeaderField: "Authorization")
@@ -181,6 +187,7 @@ public struct MeleteClient: Sendable {
             // cache it as a permanent error and left whole screens dead for the
             // rest of the session.
             if error.code == .cancelled { throw CancellationError() }
+            if Self.isConnectionFailure(error) { route.reportUnreachable() }
             throw MeleteError.transport(error.localizedDescription)
         }
 

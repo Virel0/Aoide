@@ -29,6 +29,9 @@ struct RootView: View {
             // fires `.active` is one sync, not two.
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
+                // Maybe on another network than when it left: look again at
+                // which of Melete's addresses answers.
+                AwayAddress.shared.lookAgain()
                 SyncCoordinator.shared.syncSoon(.foreground)
             }
     }

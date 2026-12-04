@@ -117,12 +117,13 @@ extension MeleteClient {
         }
         let path = "api/v1/music/tracks/\(trackId)/play"
         let wire: Wire = try await post(path: path, body: body)
-        // A path under the server's own address, as Melete gives it.
+        // A path under the server's own address, as Melete gives it, at the
+        // address in use now.
         guard let url = url(servedPath: wire.streamUrl) else {
             throw MeleteError.decoding(path: path, underlying: "the stream link isn't a path on this server")
         }
         return StreamLink(
-            url: url,
+            url: routed(url),
             expiresAt: Date(timeIntervalSince1970: TimeInterval(wire.expiresAt)),
             contentType: wire.contentType
         )

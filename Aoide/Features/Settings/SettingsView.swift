@@ -30,6 +30,11 @@ struct SettingsView: View {
                     SignedInRow(username: store.accountSummary.username)
                 }
                 LabeledContent("Server", value: store.accountSummary.server)
+                NavigationLink {
+                    AwayAddressView()
+                } label: {
+                    LabeledContent("Away Address", value: AwayAddress.shared.address?.host() ?? "None")
+                }
             }
 
             SyncSection()

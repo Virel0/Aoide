@@ -85,13 +85,13 @@ final class OfflineAssets {
     func cache(_ items: [MusicItem], client: MeleteClient) async {
         for item in items where item.type == .audio {
             if let url = client.artworkURL(for: item, maxWidth: Design.ArtworkWidth.whole) {
-                await storeArtwork(from: url, authorization: client.authorization)
+                await storeArtwork(from: url, client: client)
             }
             await storeLyrics(for: item.id, client: client)
         }
     }
 
-    private func storeArtwork(from url: URL, authorization: String?) async {
+    private func storeArtwork(from url: URL, client: MeleteClient) async {
         let destination = Self.artworkFile(for: url)
         guard !FileManager.default.fileExists(atPath: destination.path) else { return }
 
@@ -104,8 +104,11 @@ final class OfflineAssets {
         artworkInFlight.insert(url)
         defer { artworkInFlight.remove(url) }
 
-        var request = URLRequest(url: url)
-        if let authorization { request.setValue(authorization, forHTTPHeaderField: "Authorization") }
+        // Kept under the usual address; fetched from the one in use.
+        var request = URLRequest(url: client.routed(url))
+        if let authorization = client.authorization {
+            request.setValue(authorization, forHTTPHeaderField: "Authorization")
+        }
         guard
             let (data, response) = try? await URLSession.shared.data(for: request),
             (response as? HTTPURLResponse)?.statusCode == 200,
