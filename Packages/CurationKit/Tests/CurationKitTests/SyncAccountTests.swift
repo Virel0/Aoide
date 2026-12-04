@@ -7,9 +7,9 @@ import Testing
 struct SyncAccountTests {
     private func stocked(_ store: CurationStore) throws {
         let list = try store.createPlaylist(name: "Late Night")
-        try store.addTracks([TrackLink(jellyfinId: "t0", contentKey: "k0")], to: list.id)
-        try store.record(Like(jellyfinId: "t0", contentKey: "k0", liked: true, updatedAt: 1, originDevice: "phone"))
-        try store.append(PlayEvent(jellyfinId: "t0", contentKey: "k0", startedAt: 1, originDevice: "phone"))
+        try store.addTracks([TrackLink(trackId: "t0", contentKey: "k0")], to: list.id)
+        try store.record(Like(trackId: "t0", contentKey: "k0", liked: true, updatedAt: 1, originDevice: "phone"))
+        try store.append(PlayEvent(trackId: "t0", contentKey: "k0", startedAt: 1, originDevice: "phone"))
         try store.saveQueue(deviceName: "iPhone", trackIds: ["t0"], position: 0, elapsedMs: 0)
     }
 
@@ -222,7 +222,7 @@ struct UnclaimedStoreTests {
         #expect(try store.pendingOps().isEmpty)
     }
 
-    /// A track cache is a rebuildable copy of what Jellyfin already knows and says
+    /// A track cache is a rebuildable copy of what the server already knows and says
     /// nothing about anyone's listening, so it is not evidence worth interrupting for.
     @Test("a store holding only taste flags asks rather than guessing")
     func flagsAreData() throws {
@@ -237,7 +237,7 @@ struct UnclaimedStoreTests {
         let store = try store()
         try store.writeLocal { db in
             try TrackRef(
-                jellyfinId: "t1",
+                trackId: "t1",
                 contentKey: "k",
                 title: "Song",
                 artist: "Artist",

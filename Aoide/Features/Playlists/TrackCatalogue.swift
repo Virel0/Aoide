@@ -34,7 +34,7 @@ enum TrackCatalogue {
         let durationMs = item.durationMs
 
         return TrackRef(
-            jellyfinId: item.id,
+            trackId: item.id,
             contentKey: ContentKey.make(
                 artist: artist,
                 album: album,

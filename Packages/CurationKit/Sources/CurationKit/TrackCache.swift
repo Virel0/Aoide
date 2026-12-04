@@ -6,7 +6,7 @@ import GRDB
 /// The `track` table is not a convenience. Two things are built entirely on top of it:
 /// a locally stored playlist renders its rows from it when the server can't be
 /// reached, and a smart playlist's whole universe *is* it — every rule set compiles to
-/// `SELECT t.jellyfinId FROM track t ...`, so a track this table has never heard of
+/// `SELECT t.trackId FROM track t ...`, so a track this table has never heard of
 /// cannot match any rule ever written.
 ///
 /// These live here rather than in the app because reaching them needs GRDB, and the
@@ -34,17 +34,17 @@ public extension CurationStore {
     /// Cached rows for these ids, keyed by id. Ids with nothing cached are simply
     /// absent — the caller has to render *something* for them either way, and an empty
     /// placeholder row is more honest than a fabricated one.
-    func cachedTracks(jellyfinIds: [String]) throws -> [String: TrackRef] {
-        guard !jellyfinIds.isEmpty else { return [:] }
+    func cachedTracks(trackIds: [String]) throws -> [String: TrackRef] {
+        guard !trackIds.isEmpty else { return [:] }
         return try read { db in
             var found: [String: TrackRef] = [:]
             // Chunked for the reason spelled out on `HistorySQL.maxParameters`: a
             // playlist's id list goes straight into an `IN (...)`, and SQLite on the
             // iOS versions in play caps host parameters at 999.
-            for chunk in stride(from: 0, to: jellyfinIds.count, by: HistorySQL.maxParameters) {
-                let ids = Array(jellyfinIds[chunk..<min(chunk + HistorySQL.maxParameters, jellyfinIds.count)])
+            for chunk in stride(from: 0, to: trackIds.count, by: HistorySQL.maxParameters) {
+                let ids = Array(trackIds[chunk..<min(chunk + HistorySQL.maxParameters, trackIds.count)])
                 for row in try TrackRef.filter(keys: ids).fetchAll(db) {
-                    found[row.jellyfinId] = row
+                    found[row.trackId] = row
                 }
             }
             return found

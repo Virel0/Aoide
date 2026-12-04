@@ -22,7 +22,7 @@ struct RecentContextsTests {
     func kinds() {
         var list = RecentContextList()
         list.remember(album("x", at: 1))
-        list.remember(RecentContext(kind: .jellyfinPlaylist, id: "x", name: "List", lastOpened: 2))
+        list.remember(RecentContext(kind: .localPlaylist, id: "x", name: "List", lastOpened: 2))
         #expect(list.contexts.count == 2)
     }
 
@@ -48,6 +48,34 @@ struct RecentContextsTests {
         let list = try JSONDecoder().decode(RecentContextList.self, from: saved)
         #expect(list.contexts.first?.albumId == nil)
         #expect(list.contexts.first?.kind == .album)
+    }
+
+    @Test("an entry of a kind this build doesn't know is skipped, and the rest still read")
+    func unknownKind() throws {
+        let saved = Data(#"""
+            {"contexts":[
+                {"kind":"album","id":"a","name":"Album a","lastOpened":3},
+                {"kind":"retiredKind","id":"x","name":"Gone","lastOpened":2},
+                {"kind":"station","id":"s","name":"Station s","lastOpened":1}
+            ]}
+            """#.utf8)
+        let list = try JSONDecoder().decode(RecentContextList.self, from: saved)
+        #expect(list.contexts.map(\.key) == ["album:a", "station:s"])
+    }
+
+    @Test("an entry of a known kind that doesn't read still fails the list")
+    func brokenKnownKind() {
+        let saved = Data(#"{"contexts":[{"kind":"album","id":"a","lastOpened":1}]}"#.utf8)
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(RecentContextList.self, from: saved) }
+    }
+
+    @Test("a list reads back what it wrote")
+    func roundTrip() throws {
+        var list = RecentContextList()
+        list.remember(album("a", at: 1))
+        list.remember(RecentContext(kind: .song, id: "s1", name: "Lantern", albumId: "b", lastOpened: 2))
+        let decoded = try JSONDecoder().decode(RecentContextList.self, from: JSONEncoder().encode(list))
+        #expect(decoded == list)
     }
 
     @Test("bounded, dropping the oldest")

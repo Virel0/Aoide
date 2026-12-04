@@ -128,7 +128,7 @@ struct TasteProfileReadingTests {
         at: Millis
     ) throws {
         let ref = TrackRef(
-            jellyfinId: id,
+            trackId: id,
             contentKey: id,
             title: id,
             artist: artist,
@@ -137,7 +137,7 @@ struct TasteProfileReadingTests {
             lastSeenAt: at
         )
         try store.writeLocal { db in try ref.save(db) }
-        let event = try store.beginPlay(jellyfinId: id, contentKey: id, source: .album, at: at)
+        let event = try store.beginPlay(trackId: id, contentKey: id, source: .album, at: at)
         _ = try store.finishPlay(
             event,
             msPlayed: completed ? 200_000 : 3_000,

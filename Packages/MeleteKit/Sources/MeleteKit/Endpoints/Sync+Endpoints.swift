@@ -1,7 +1,8 @@
 import Foundation
 
 /// Aoide's own routes on Melete (`/aoide/*`): sync, the measurements, Next and
-/// Discover. They began as a Jellyfin plugin, the sidecar, hence the names here.
+/// Discover. They began as a plugin for the previous server, the sidecar, hence the
+/// names here.
 ///
 /// Same origin, same token, no second configuration and no second login. Going
 /// through `MeleteClient` rather than assembling URLs by hand is what makes a

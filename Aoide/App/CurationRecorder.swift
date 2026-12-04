@@ -72,7 +72,7 @@ actor CurationRecorder: PlaybackReporter {
 
         do {
             let event = try snapshot.store.beginPlay(
-                jellyfinId: track.id,
+                trackId: track.id,
                 contentKey: row.contentKey,
                 source: snapshot.source,
                 activity: snapshot.activity,

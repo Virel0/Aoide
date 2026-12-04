@@ -2,7 +2,7 @@ import Foundation
 
 /// A library track the sidecar chose for an imported one, with its reasons.
 public struct SidecarMatch: Decodable, Equatable, Sendable {
-    public let jellyfinId: String
+    public let trackId: String
     public let confidence: Double
     public let titleScore: Double
     public let artistScore: Double

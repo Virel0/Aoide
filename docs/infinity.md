@@ -2,8 +2,9 @@
 
 > **Since 2026-10-30** Aoide runs on [Melete](https://github.com/Virel0/Melete),
 > which serves the sidecar's `/aoide/*` routes at the same paths, signed in with
-> Melete's tokens. Where this says Jellyfin ids, read Melete track ids. The
-> brief is kept as written.
+> Melete's tokens. Track ids are Melete's, and the server the brief was
+> written for is called the previous server; the brief is otherwise kept as
+> written.
 
 *Asked of the sidecar on 2026-09-11 from the client side. Asked after a listener
 with Auto DJ on found the set choosing records whose names matched the one
@@ -14,7 +15,7 @@ the better question: why is Infinity a phone ranking a random sample at all?*
 
 Infinity is what keeps the queue going. Both clients do the same thing:
 
-1. Ask Jellyfin for an **Instant Mix** seeded by the record playing.
+1. Ask the server for an **Instant Mix** seeded by the record playing.
 2. Drop anything flagged *not interested* and anything already queued.
 3. Rank what is left by **taste** from the local play history, and take the
    best twenty.
@@ -25,7 +26,7 @@ Infinity is what keeps the queue going. Both clients do the same thing:
 Step 4 was built this week and it works. Steps 1–3 are the problem, and no
 amount of ranking fixes them:
 
-**The pool is a random sample.** Jellyfin's Instant Mix for a song is, in the
+**The pool is a random sample.** The previous server's Instant Mix for a song is, in the
 server's own code, *songs sharing any of its genres, in random order, two
 hundred of them*. No genre tag on the seed and it is two hundred random songs
 from the whole library. The client then chooses the best of a hundred of those.
@@ -71,9 +72,9 @@ POST /aoide/next
 
 ```json
 {
-  "seed": "jellyfinId",
-  "queue": ["jellyfinId", "…"],
-  "recent": ["jellyfinId", "…"],
+  "seed": "trackId",
+  "queue": ["trackId", "…"],
+  "recent": ["trackId", "…"],
   "mode": "infinity",
   "limit": 20
 }
@@ -93,7 +94,7 @@ POST /aoide/next
 {
   "candidates": [
     {
-      "id": "jellyfinId",
+      "id": "trackId",
       "score": 0.83,
       "factors": {
         "taste": 0.71,
@@ -146,7 +147,7 @@ the last decimal and the parity tables (§5) can say so.
 
 From `play_events` with `completed = 1`, the latest **200** within the last
 **90 days**, for this user, from every device. (A skip is not a fact about
-taste; a finish is. Jellyfin's own play counts are useless here because they
+taste; a finish is. The previous server's own play counts are useless here because they
 count a skip at four seconds as a play.)
 
 - **genre** — count each genre of each finished play; divide by the largest
@@ -449,7 +450,7 @@ planner looked at and declined — the clients show it as *Crossfade*, not
 
 ## What the clients will do with it
 
-- Infinity asks `/aoide/next` instead of Jellyfin's Instant Mix, and enqueues
+- Infinity asks `/aoide/next` instead of the previous server's Instant Mix, and enqueues
   the answer in order — no local ranking, no prefetch-and-sleep. With Auto DJ
   on, the grids and arrangements for the twenty returned are fetched as they
   are enqueued, which is twenty requests instead of two hundred.

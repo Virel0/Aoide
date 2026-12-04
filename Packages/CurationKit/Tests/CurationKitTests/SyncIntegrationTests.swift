@@ -50,18 +50,18 @@ struct SyncIntegrationTests {
             name: "Late Night", folderId: folder.id, notes: "for the drive", now: 1_100
         )
         try store.addTracks(
-            (0..<4).map { TrackLink(jellyfinId: "t\($0)", contentKey: "k\($0)") },
+            (0..<4).map { TrackLink(trackId: "t\($0)", contentKey: "k\($0)") },
             to: late.id, now: 1_200
         )
         let focus = try store.createPlaylist(name: "Focus", now: 1_300)
-        try store.addTracks([TrackLink(jellyfinId: "t9", contentKey: "k9")], to: focus.id, now: 1_400)
+        try store.addTracks([TrackLink(trackId: "t9", contentKey: "k9")], to: focus.id, now: 1_400)
         try store.record(
-            Like(jellyfinId: "t1", contentKey: "k1", liked: true, updatedAt: 0, originDevice: device),
+            Like(trackId: "t1", contentKey: "k1", liked: true, updatedAt: 0, originDevice: device),
             at: 1_500
         )
         for index in 0..<3 {
             try store.append(PlayEvent(
-                id: "\(device)-e\(index)", jellyfinId: "t\(index)", contentKey: "k\(index)",
+                id: "\(device)-e\(index)", trackId: "t\(index)", contentKey: "k\(index)",
                 startedAt: Millis(1_600 + index), msPlayed: 200_000, completed: true, originDevice: device
             ))
         }
@@ -103,7 +103,7 @@ struct SyncIntegrationTests {
 
         // Not vacuously equal: the library really is there, and reads the same way.
         #expect(try mac.playlists().map(\.name) == ["Late Night", "Deep Focus"])
-        #expect(try mac.items(in: ids.list).map(\.jellyfinId) == ["t0", "t2", "t3"])
+        #expect(try mac.items(in: ids.list).map(\.trackId) == ["t0", "t2", "t3"])
         #expect(try mac.folders().map(\.name) == ["Mixes"])
         #expect(try mac.read { try PlayEvent.fetchCount($0) } == 3)
         #expect(try mac.resumableQueues(now: 2_000, within: .max).map(\.deviceName) == ["The phone"])
@@ -122,13 +122,13 @@ struct SyncIntegrationTests {
         _ = try await macSync.sync()
 
         try mac.rename(playlist: ids.list, to: "Very Late Night", now: 5_000)
-        try mac.addTracks([TrackLink(jellyfinId: "t7", contentKey: "k7")], to: ids.list, now: 5_100)
+        try mac.addTracks([TrackLink(trackId: "t7", contentKey: "k7")], to: ids.list, now: 5_100)
         try mac.deletePlaylist(ids.focus, now: 5_200)
         _ = try await macSync.sync()
         _ = try await phoneSync.sync()
 
         #expect(try phone.playlist(ids.list)?.name == "Very Late Night")
-        #expect(try phone.items(in: ids.list).map(\.jellyfinId) == ["t0", "t2", "t3", "t7"])
+        #expect(try phone.items(in: ids.list).map(\.trackId) == ["t0", "t2", "t3", "t7"])
         #expect(try phone.playlist(ids.focus) == nil)
 
         let phoneRows = try syncedRows(of: phone)
@@ -152,8 +152,8 @@ struct SyncIntegrationTests {
         for sync in syncs { _ = try await sync.sync() }
 
         try mac.rename(playlist: ids.list, to: "From the mac", now: 6_000)
-        try mac.record(Like(jellyfinId: "t3", contentKey: "k3", liked: true, updatedAt: 0, originDevice: "mac"), at: 6_100)
-        try pad.addTracks([TrackLink(jellyfinId: "t5", contentKey: "k5")], to: ids.list, now: 6_200)
+        try mac.record(Like(trackId: "t3", contentKey: "k3", liked: true, updatedAt: 0, originDevice: "mac"), at: 6_100)
+        try pad.addTracks([TrackLink(trackId: "t5", contentKey: "k5")], to: ids.list, now: 6_200)
         try phone.deletePlaylist(ids.focus, now: 6_300)
 
         // Two full rounds: one to get everybody's work onto the server, one for
@@ -166,7 +166,7 @@ struct SyncIntegrationTests {
         #expect(rows[0] == rows[1])
         #expect(rows[1] == rows[2])
         #expect(try pad.playlist(ids.list)?.name == "From the mac")
-        #expect(try phone.items(in: ids.list).map(\.jellyfinId) == ["t0", "t2", "t3", "t5"])
+        #expect(try phone.items(in: ids.list).map(\.trackId) == ["t0", "t2", "t3", "t5"])
     }
 
     /// The sidecar keys its log by user, and nothing crosses. A device signed in as
@@ -241,11 +241,11 @@ struct SyncIntegrationTests {
             try phone.createPlaylist(name: "Phone \(index)", now: Millis(1_000 + index))
             try mac.createPlaylist(name: "Mac \(index)", now: Millis(1_000 + index))
             try phone.append(PlayEvent(
-                id: "phone-e\(index)", jellyfinId: "t\(index)", contentKey: "k\(index)",
+                id: "phone-e\(index)", trackId: "t\(index)", contentKey: "k\(index)",
                 startedAt: Millis(2_000 + index), msPlayed: 250_000, completed: true, originDevice: "phone"
             ))
             try mac.append(PlayEvent(
-                id: "mac-e\(index)", jellyfinId: "t\(index)", contentKey: "k\(index)",
+                id: "mac-e\(index)", trackId: "t\(index)", contentKey: "k\(index)",
                 startedAt: Millis(3_000 + index), msPlayed: 250_000, completed: true, originDevice: "mac"
             ))
         }
@@ -575,12 +575,12 @@ struct SyncIntegrationTests {
         let macSync = engine(mac, sidecar.link())
 
         let list = try phone.createPlaylist(name: "Shared", now: 1_000)
-        try phone.addTracks([TrackLink(jellyfinId: "t0", contentKey: "k0")], to: list.id, now: 1_100)
+        try phone.addTracks([TrackLink(trackId: "t0", contentKey: "k0")], to: list.id, now: 1_100)
         _ = try await phoneSync.sync()
         _ = try await macSync.sync()
 
-        try phone.addTracks([TrackLink(jellyfinId: "p1", contentKey: "kp1")], to: list.id, now: 5_000)
-        try mac.addTracks([TrackLink(jellyfinId: "m1", contentKey: "km1")], to: list.id, now: 5_000)
+        try phone.addTracks([TrackLink(trackId: "p1", contentKey: "kp1")], to: list.id, now: 5_000)
+        try mac.addTracks([TrackLink(trackId: "m1", contentKey: "km1")], to: list.id, now: 5_000)
 
         _ = try await phoneSync.sync()
         _ = try await macSync.sync()
@@ -588,7 +588,7 @@ struct SyncIntegrationTests {
 
         // Their relative order is arbitrary — appending to the same list on two devices
         // mints the same position key — but losing one would be the failure.
-        #expect(Set(try phone.items(in: list.id).map(\.jellyfinId)) == ["t0", "p1", "m1"])
+        #expect(Set(try phone.items(in: list.id).map(\.trackId)) == ["t0", "p1", "m1"])
         #expect(try syncedRows(of: phone) == syncedRows(of: mac))
     }
 
@@ -910,7 +910,7 @@ struct SyncIntegrationTests {
         // queue and land below it on the server.
         let list = try mac.createPlaylist(name: "Host", now: 9_000)
         try mac.addTracks(
-            (0..<3).map { TrackLink(jellyfinId: "t\($0)", contentKey: "k\($0)") },
+            (0..<3).map { TrackLink(trackId: "t\($0)", contentKey: "k\($0)") },
             to: list.id, now: 1_000
         )
         try await pushOnly(mac, to: link)
@@ -920,7 +920,7 @@ struct SyncIntegrationTests {
         #expect(report.orphanedItems == 3)
         #expect(report.applied == 4)
         // Invisible until the parent lands, rather than wrong — and then whole.
-        #expect(try phone.items(in: list.id).map(\.jellyfinId) == ["t0", "t1", "t2"])
+        #expect(try phone.items(in: list.id).map(\.trackId) == ["t0", "t1", "t2"])
         #expect(try syncedRows(of: phone) == syncedRows(of: mac))
     }
 
@@ -951,7 +951,7 @@ struct SyncIntegrationTests {
         #expect(try phone.playlist("list-1")?.name == "Newest")
     }
 
-    /// The repair the whole identity design exists for: a rescan minted new Jellyfin
+    /// The repair the whole identity design exists for: a rescan minted new track
     /// ids, one device noticed, and the fix has to reach the other without it fighting
     /// back.
     @Test("a relink after a rescan travels, and the other device does not undo it")
@@ -964,16 +964,16 @@ struct SyncIntegrationTests {
 
         let key = ContentKey.make(artist: "Talk Talk", album: "Laughing Stock", title: "Ascension Day", durationMs: 366_000)
         let list = try phone.createPlaylist(name: "Fragile", now: 1_000)
-        try phone.addTracks([TrackLink(jellyfinId: "old-1", contentKey: key)], to: list.id, now: 1_100)
+        try phone.addTracks([TrackLink(trackId: "old-1", contentKey: key)], to: list.id, now: 1_100)
         _ = try await phoneSync.sync()
         _ = try await macSync.sync()
-        #expect(try mac.items(in: list.id).map(\.jellyfinId) == ["old-1"])
+        #expect(try mac.items(in: list.id).map(\.trackId) == ["old-1"])
 
         try phone.relinkItems(live: { _ in false }, resolving: { _ in "new-1" }, now: 5_000)
         _ = try await phoneSync.sync()
         _ = try await macSync.sync()
 
-        #expect(try mac.items(in: list.id).map(\.jellyfinId) == ["new-1"])
+        #expect(try mac.items(in: list.id).map(\.trackId) == ["new-1"])
         #expect(try mac.totalOpCount() == 0)
         #expect(try syncedRows(of: phone) == syncedRows(of: mac))
     }
@@ -991,7 +991,7 @@ struct SyncIntegrationTests {
 
         let list = try phone.createPlaylist(name: "Set list", now: 1_000)
         try phone.addTracks(
-            (0..<5).map { TrackLink(jellyfinId: "t\($0)", contentKey: "k\($0)") },
+            (0..<5).map { TrackLink(trackId: "t\($0)", contentKey: "k\($0)") },
             to: list.id, now: 1_100
         )
         _ = try await phoneSync.sync()
@@ -1005,7 +1005,7 @@ struct SyncIntegrationTests {
         _ = try await phoneSync.sync()
         _ = try await macSync.sync()
 
-        #expect(try mac.items(in: list.id).map(\.jellyfinId) == ["t4", "t0", "t1", "t2", "t3"])
+        #expect(try mac.items(in: list.id).map(\.trackId) == ["t4", "t0", "t1", "t2", "t3"])
         #expect(try mac.totalOpCount() == 0)
         #expect(try syncedRows(of: phone) == syncedRows(of: mac))
     }
@@ -1169,7 +1169,7 @@ struct SyncIntegrationTests {
 
         for index in 0..<1_100 {
             try phone.append(PlayEvent(
-                id: "e-\(index)", jellyfinId: "t\(index % 20)", contentKey: "k\(index % 20)",
+                id: "e-\(index)", trackId: "t\(index % 20)", contentKey: "k\(index % 20)",
                 startedAt: Millis(1_000_000 + index), msPlayed: 200_000, completed: true,
                 originDevice: "phone"
             ))
@@ -1202,7 +1202,7 @@ struct SyncIntegrationTests {
 
         for index in 0..<600 {
             try phone.append(PlayEvent(
-                id: "e-\(index)", jellyfinId: "t1", contentKey: "k1", startedAt: 7_000,
+                id: "e-\(index)", trackId: "t1", contentKey: "k1", startedAt: 7_000,
                 msPlayed: 250_000, completed: true, originDevice: "phone"
             ))
         }
@@ -1307,7 +1307,7 @@ struct SyncIntegrationTests {
     ///
     /// Checking a write only against the server's receipt time asks whether the writer
     /// is ahead of the server, and cannot tell a fast client from a slow server. A
-    /// Jellyfin box with no RTC, or a VM resumed from a snapshot, sits behind every
+    /// server box with no RTC, or a VM resumed from a snapshot, sits behind every
     /// device at once — so every inbound row was dragged back to a receipt time older
     /// than the local copy it was compared with, every device rejected every other
     /// device's edits, and they diverged permanently with nothing on screen to say so.
@@ -1382,7 +1382,7 @@ struct SyncIntegrationTests {
         let macSync = engine(mac, sidecar.link())
 
         let list = try phone.createPlaylist(name: "Temporary", now: 1_000)
-        try phone.addTracks([TrackLink(jellyfinId: "t1", contentKey: "k1")], to: list.id, now: 1_100)
+        try phone.addTracks([TrackLink(trackId: "t1", contentKey: "k1")], to: list.id, now: 1_100)
         _ = try await phoneSync.sync()
         _ = try await macSync.sync()
         #expect(try mac.playlist(list.id) != nil)
@@ -1410,7 +1410,7 @@ struct SyncIntegrationTests {
         let macSync = engine(mac, sidecar.link())
 
         let list = try phone.createPlaylist(name: "Contested", now: 1_000)
-        try phone.addTracks([TrackLink(jellyfinId: "t1", contentKey: "k1")], to: list.id, now: 1_100)
+        try phone.addTracks([TrackLink(trackId: "t1", contentKey: "k1")], to: list.id, now: 1_100)
         _ = try await phoneSync.sync()
         _ = try await macSync.sync()
 
@@ -1467,11 +1467,11 @@ struct SyncIntegrationTests {
         let macSync = engine(mac, sidecar.link())
 
         try phone.record(
-            Like(id: "like-phone", jellyfinId: "t1", contentKey: "k1", liked: true, updatedAt: 0, originDevice: "phone"),
+            Like(id: "like-phone", trackId: "t1", contentKey: "k1", liked: true, updatedAt: 0, originDevice: "phone"),
             at: 5_000
         )
         try mac.record(
-            Like(id: "like-mac", jellyfinId: "t1", contentKey: "k1", liked: false, updatedAt: 0, originDevice: "mac"),
+            Like(id: "like-mac", trackId: "t1", contentKey: "k1", liked: false, updatedAt: 0, originDevice: "mac"),
             at: 6_000
         )
 
@@ -1502,11 +1502,11 @@ struct SyncIntegrationTests {
 
         for index in 0..<3 {
             try phone.append(PlayEvent(
-                id: "phone-e\(index)", jellyfinId: "t1", contentKey: "k1",
+                id: "phone-e\(index)", trackId: "t1", contentKey: "k1",
                 startedAt: Millis(1_000 + index), msPlayed: 200_000, completed: true, originDevice: "phone"
             ))
             try mac.append(PlayEvent(
-                id: "mac-e\(index)", jellyfinId: "t1", contentKey: "k1",
+                id: "mac-e\(index)", trackId: "t1", contentKey: "k1",
                 startedAt: Millis(2_000 + index), msPlayed: 200_000, completed: true, originDevice: "mac"
             ))
         }
@@ -1515,8 +1515,8 @@ struct SyncIntegrationTests {
         _ = try await macSync.sync()
         _ = try await phoneSync.sync()
 
-        #expect(try phone.playCount(jellyfinId: "t1") == 6)
-        #expect(try mac.playCount(jellyfinId: "t1") == 6)
+        #expect(try phone.playCount(trackId: "t1") == 6)
+        #expect(try mac.playCount(trackId: "t1") == 6)
         #expect(try syncedRows(of: phone) == syncedRows(of: mac))
     }
 
@@ -1530,7 +1530,7 @@ struct SyncIntegrationTests {
 
         for index in 0..<4 {
             try phone.append(PlayEvent(
-                id: "e\(index)", jellyfinId: "t1", contentKey: "k1",
+                id: "e\(index)", trackId: "t1", contentKey: "k1",
                 startedAt: Millis(1_000 + index), msPlayed: 200_000, completed: true, originDevice: "phone"
             ))
         }
@@ -1543,7 +1543,7 @@ struct SyncIntegrationTests {
 
         #expect(again.ignoredDuplicate == 4)
         #expect(again.applied == 0)
-        #expect(try mac.playCount(jellyfinId: "t1") == 4)
+        #expect(try mac.playCount(trackId: "t1") == 4)
     }
 
     /// The one amendment history allows, and the one that has to survive the wire.
@@ -1563,10 +1563,10 @@ struct SyncIntegrationTests {
         let phoneSync = engine(phone, sidecar.link())
         let macSync = engine(mac, sidecar.link())
 
-        let started = try phone.beginPlay(jellyfinId: "t1", contentKey: "k1", source: .album, at: 5_000)
+        let started = try phone.beginPlay(trackId: "t1", contentKey: "k1", source: .album, at: 5_000)
         _ = try await phoneSync.sync()
         _ = try await macSync.sync()
-        #expect(try mac.playCount(jellyfinId: "t1") == 0)
+        #expect(try mac.playCount(trackId: "t1") == 0)
 
         try phone.finishPlay(started, msPlayed: 250_000, trackDurationMs: 250_000, endedAt: 255_000)
         _ = try await phoneSync.sync()
@@ -1576,9 +1576,9 @@ struct SyncIntegrationTests {
         #expect(merged.msPlayed == 250_000)
         #expect(merged.completed)
         #expect(merged.endedAt == 255_000)
-        let phonePlays = try phone.playCount(jellyfinId: "t1")
+        let phonePlays = try phone.playCount(trackId: "t1")
         #expect(phonePlays == 1)
-        #expect(try mac.playCount(jellyfinId: "t1") == phonePlays)
+        #expect(try mac.playCount(trackId: "t1") == phonePlays)
         #expect(try syncedRows(of: mac) == syncedRows(of: phone))
     }
 
@@ -1593,7 +1593,7 @@ struct SyncIntegrationTests {
         let phoneSync = engine(phone, sidecar.link())
         let macSync = engine(mac, sidecar.link())
 
-        let started = try phone.beginPlay(jellyfinId: "t1", contentKey: "k1", at: 5_000)
+        let started = try phone.beginPlay(trackId: "t1", contentKey: "k1", at: 5_000)
         _ = try await phoneSync.sync()
         _ = try await macSync.sync()
 
@@ -1602,9 +1602,9 @@ struct SyncIntegrationTests {
         _ = try await macSync.sync()
 
         #expect(try mac.read { try PlayEvent.fetchOne($0, key: started.id) }?.skipped == true)
-        let phoneSkips = try phone.stats(jellyfinId: "t1").skipCount
+        let phoneSkips = try phone.stats(trackId: "t1").skipCount
         #expect(phoneSkips == 1)
-        #expect(try mac.stats(jellyfinId: "t1").skipCount == phoneSkips)
+        #expect(try mac.stats(trackId: "t1").skipCount == phoneSkips)
         #expect(try syncedRows(of: mac) == syncedRows(of: phone))
     }
 
@@ -1617,7 +1617,7 @@ struct SyncIntegrationTests {
         let phone = try CurationStore.inMemory(deviceId: "phone")
         let mac = try CurationStore.inMemory(deviceId: "mac")
 
-        let started = try phone.beginPlay(jellyfinId: "t1", contentKey: "k1", at: 5_000)
+        let started = try phone.beginPlay(trackId: "t1", contentKey: "k1", at: 5_000)
         try phone.finishPlay(started, msPlayed: 250_000, trackDurationMs: 250_000, endedAt: 255_000)
         #expect(try phone.pendingOps().count == 1)
 
@@ -1638,7 +1638,7 @@ struct SyncIntegrationTests {
         let phone = try CurationStore.inMemory(deviceId: "phone")
         let mac = try CurationStore.inMemory(deviceId: "mac")
 
-        let started = try phone.beginPlay(jellyfinId: "t1", contentKey: "k1", at: 5_000)
+        let started = try phone.beginPlay(trackId: "t1", contentKey: "k1", at: 5_000)
         _ = try await engine(phone, sidecar.link()).sync()
         try phone.finishPlay(started, msPlayed: 250_000, trackDurationMs: 250_000, endedAt: 255_000)
         _ = try await engine(phone, sidecar.link()).sync()
@@ -1654,7 +1654,7 @@ struct SyncIntegrationTests {
         #expect(replay.applied == 0)
         #expect(replay.ignoredDuplicate == 2)
         #expect(try syncedRows(of: mac) == settled)
-        #expect(try mac.playCount(jellyfinId: "t1") == 1)
+        #expect(try mac.playCount(trackId: "t1") == 1)
     }
 
     /// Two devices appending at the same instant is not a conflict and must never be
@@ -1668,11 +1668,11 @@ struct SyncIntegrationTests {
         let macSync = engine(mac, sidecar.link())
 
         try phone.append(PlayEvent(
-            id: "phone-e", jellyfinId: "t1", contentKey: "k1", startedAt: 5_000,
+            id: "phone-e", trackId: "t1", contentKey: "k1", startedAt: 5_000,
             msPlayed: 200_000, completed: true, originDevice: "phone"
         ))
         try mac.append(PlayEvent(
-            id: "mac-e", jellyfinId: "t1", contentKey: "k1", startedAt: 5_000,
+            id: "mac-e", trackId: "t1", contentKey: "k1", startedAt: 5_000,
             msPlayed: 200_000, completed: true, originDevice: "mac"
         ))
 
@@ -1680,8 +1680,8 @@ struct SyncIntegrationTests {
         _ = try await macSync.sync()
         _ = try await phoneSync.sync()
 
-        #expect(try phone.playCount(jellyfinId: "t1") == 2)
-        #expect(try mac.playCount(jellyfinId: "t1") == 2)
+        #expect(try phone.playCount(trackId: "t1") == 2)
+        #expect(try mac.playCount(trackId: "t1") == 2)
         #expect(try syncedRows(of: phone) == syncedRows(of: mac))
     }
 

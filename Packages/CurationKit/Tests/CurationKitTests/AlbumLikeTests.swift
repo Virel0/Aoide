@@ -57,7 +57,7 @@ struct AlbumLikeTests {
     @Test("a track's row under the album entity is set aside")
     func trackRow() throws {
         let store = try store()
-        let row = Like(id: "T", jellyfinId: "7", contentKey: "k", liked: true, updatedAt: 1, originDevice: "web")
+        let row = Like(id: "T", trackId: "7", contentKey: "k", liked: true, updatedAt: 1, originDevice: "web")
         let report = try store.applyOne(try Wire.pulled(.albumLike, row, entityId: "T"))
         #expect(report.quarantinedInbound == 1)
         #expect(try store.read { try AlbumLike.fetchCount($0) } == 0)

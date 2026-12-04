@@ -150,7 +150,7 @@ struct InboundApplier {
     }
 
     /// Likes are the tables with an identity that is not their primary key: the
-    /// schema has a unique index on `jellyfinId` (or an album like's `albumId`), and
+    /// schema has a unique index on `trackId` (or an album like's `albumId`), and
     /// two devices liking the same track offline mint two different row ids for it. Inserting the second one
     /// blindly is a constraint violation, which would roll back the whole batch
     /// rather than the one row.
@@ -188,7 +188,7 @@ struct InboundApplier {
         let existing = try TrackFlags.fetchOne(db, key: op.entityId)
         guard let row = try fieldMergedWinner(TrackFlags.self, op, existing: existing, in: db) else { return }
 
-        let clash = try TrackFlags.filter(Column("jellyfinId") == row.jellyfinId).fetchOne(db)
+        let clash = try TrackFlags.filter(Column("trackId") == row.trackId).fetchOne(db)
         if let clash, clash.id != row.id {
             guard Self.incomingWins(
                 incoming: (row.updatedAt, row.originDevice),
@@ -513,7 +513,7 @@ struct InboundApplier {
     /// `deleted` belongs to something this build does not model. Each key is retried
     /// once, so the loop is bounded by the number of fields.
     private func decodeRow<R: Decodable>(_ type: R.Type, from op: PulledOp) throws -> R {
-        var payload = op.payload
+        var payload = LegacyWireKeys.reading(op.payload)
         var coerced: Set<String> = []
         while true {
             do {
@@ -610,8 +610,8 @@ protocol Liking: Syncable, Codable, FetchableRecord, PersistableRecord {
 }
 
 extension Like: Liking {
-    static var likedColumn: String { "jellyfinId" }
-    var likedItem: String { jellyfinId }
+    static var likedColumn: String { "trackId" }
+    var likedItem: String { trackId }
 }
 
 extension AlbumLike: Liking {

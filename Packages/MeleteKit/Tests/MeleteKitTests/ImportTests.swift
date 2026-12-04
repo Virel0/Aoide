@@ -263,10 +263,10 @@ struct SidecarMatchTests {
 
     @Test("reads a response with a null where the library had nothing")
     func response() throws {
-        let json = #"{"results":[{"jellyfinId":"j1","confidence":0.97,"titleScore":1,"artistScore":1,"durationScore":0.8,"title":"Karma Police","artists":["Radiohead"],"album":"OK Computer","durationMs":270000},null],"matched":1,"librarySize":1234}"#
+        let json = #"{"results":[{"trackId":"j1","confidence":0.97,"titleScore":1,"artistScore":1,"durationScore":0.8,"title":"Karma Police","artists":["Radiohead"],"album":"OK Computer","durationMs":270000},null],"matched":1,"librarySize":1234}"#
         let response = try JSONDecoder().decode(SidecarMatchResponse.self, from: Data(json.utf8))
         #expect(response.results.count == 2)
-        #expect(response.results[0]?.jellyfinId == "j1")
+        #expect(response.results[0]?.trackId == "j1")
         #expect(response.results[1] == nil)
         #expect(response.matched == 1)
     }

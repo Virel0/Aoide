@@ -453,7 +453,7 @@ struct SmartQuery: Sendable {
 
     /// `selecting` is the one column read per matching track, from this file and
     /// never from a rule: the track's id, or its album's for a cover.
-    init(rules: SmartRules, now: Millis, calendar: Calendar, selecting selected: String = "t.jellyfinId") throws {
+    init(rules: SmartRules, now: Millis, calendar: Calendar, selecting selected: String = "t.trackId") throws {
         var predicates: [String] = []
         var values: [DatabaseValue] = []
 
@@ -495,20 +495,20 @@ struct SmartQuery: Sendable {
         sql = """
         WITH history AS (
             SELECT
-                e.jellyfinId AS jellyfinId,
+                e.trackId AS trackId,
                 SUM(CASE WHEN \(play) THEN 1 ELSE 0 END) AS playCount,
                 SUM(CASE WHEN \(skip) THEN 1 ELSE 0 END) AS skipCount,
                 MAX(CASE WHEN \(play) THEN e.startedAt END) AS lastPlayed,
                 MIN(CASE WHEN \(play) THEN e.startedAt END) AS firstPlayed
             FROM playEvent e
-            LEFT JOIN track d ON d.jellyfinId = e.jellyfinId
-            GROUP BY e.jellyfinId
+            LEFT JOIN track d ON d.trackId = e.trackId
+            GROUP BY e.trackId
         )
         SELECT \(selected)
         FROM track t
-        LEFT JOIN history h ON h.jellyfinId = t.jellyfinId
-        LEFT JOIN "like" l ON l.jellyfinId = t.jellyfinId AND l.deleted = 0
-        LEFT JOIN trackFlags f ON f.jellyfinId = t.jellyfinId AND f.deleted = 0
+        LEFT JOIN history h ON h.trackId = t.trackId
+        LEFT JOIN "like" l ON l.trackId = t.trackId AND l.deleted = 0
+        LEFT JOIN trackFlags f ON f.trackId = t.trackId AND f.deleted = 0
         WHERE COALESCE(f.notInterested, 0) = 0 AND (\(filter))
         ORDER BY \(try Self.order(rules.sort))
         \(tail)
@@ -659,11 +659,11 @@ struct SmartQuery: Sendable {
 
     /// There is always an order, even when the rules ask for none: a LIMIT over an
     /// unordered query takes an arbitrary subset that can differ between two runs of
-    /// the same rules. `jellyfinId` is appended as a tiebreak for the same reason —
+    /// the same rules. `trackId` is appended as a tiebreak for the same reason —
     /// ten tracks played three times each must not shuffle themselves every time the
     /// playlist is opened.
     private static func order(_ sort: SmartRules.Sort?) throws -> String {
-        guard let sort else { return "t.title COLLATE NOCASE, t.jellyfinId" }
+        guard let sort else { return "t.title COLLATE NOCASE, t.trackId" }
         // A track has any number of genres; "sorted by genre" has no answer, and
         // ordering by the raw JSON would produce one that looks like an answer.
         guard sort.field != .genre else { throw SmartPlaylistError.fieldNotSortable(.genre) }
@@ -671,7 +671,7 @@ struct SmartQuery: Sendable {
         let expression = sort.field.kind == .text
             ? "\(column(sort.field)) COLLATE NOCASE"
             : column(sort.field)
-        return "\(expression) \(sort.dir == .asc ? "ASC" : "DESC"), t.jellyfinId"
+        return "\(expression) \(sort.dir == .asc ? "ASC" : "DESC"), t.trackId"
     }
 }
 

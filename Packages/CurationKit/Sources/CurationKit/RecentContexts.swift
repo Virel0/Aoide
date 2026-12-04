@@ -12,7 +12,6 @@ import Foundation
 public struct RecentContext: Codable, Hashable, Sendable, Identifiable {
     public enum Kind: String, Codable, Sendable {
         case album
-        case jellyfinPlaylist
         case localPlaylist
         case station
         /// One song chosen from an album's list; resumed from that song on.
@@ -52,7 +51,7 @@ public struct RecentContext: Codable, Hashable, Sendable, Identifiable {
         switch kind {
         case .album: id
         case .song: albumId
-        case .jellyfinPlaylist, .localPlaylist, .station: nil
+        case .localPlaylist, .station: nil
         }
     }
 }
@@ -67,6 +66,15 @@ public struct RecentContextList: Codable, Equatable, Sendable {
 
     public init(contexts: [RecentContext] = []) {
         self.contexts = contexts
+    }
+
+    private enum CodingKeys: String, CodingKey { case contexts }
+
+    /// Skips an entry of a kind this build doesn't know, such as one a retired kind
+    /// left behind, rather than losing the whole list over it.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        contexts = try container.decode([SavedContext].self, forKey: .contexts).compactMap(\.context)
     }
 
     /// Records a visit. The same thing opened again moves to the front and takes
@@ -87,5 +95,17 @@ public struct RecentContextList: Codable, Equatable, Sendable {
     /// The most recent `limit`, newest first.
     public func latest(_ limit: Int) -> [RecentContext] {
         Array(contexts.prefix(max(0, limit)))
+    }
+}
+
+/// One saved entry, or `nil` when its kind is unknown.
+private struct SavedContext: Decodable {
+    let context: RecentContext?
+
+    private enum CodingKeys: String, CodingKey { case kind }
+
+    init(from decoder: any Decoder) throws {
+        let kind = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .kind)
+        context = RecentContext.Kind(rawValue: kind) == nil ? nil : try RecentContext(from: decoder)
     }
 }

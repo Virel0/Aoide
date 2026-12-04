@@ -8,7 +8,7 @@ struct PlaylistsTests {
     private func store() throws -> CurationStore { try .inMemory(deviceId: "phone") }
 
     private func links(_ ids: [String]) -> [TrackLink] {
-        ids.map { TrackLink(jellyfinId: $0, contentKey: "key-\($0)") }
+        ids.map { TrackLink(trackId: $0, contentKey: "key-\($0)") }
     }
 
     /// Populates the local library mirror that `relinkItemsAgainstTrackCache` reads.
@@ -16,7 +16,7 @@ struct PlaylistsTests {
         try store.writeLocal { db in
             for pair in pairs {
                 try TrackRef(
-                    jellyfinId: pair.id,
+                    trackId: pair.id,
                     contentKey: pair.key,
                     title: pair.id,
                     artist: "a",
@@ -42,7 +42,7 @@ struct PlaylistsTests {
         let moved = try store.moveItem(added[4].id, in: list.id, to: 1, now: 2_000)
 
         let after = try store.items(in: list.id)
-        #expect(after.map(\.jellyfinId) == ["a", "e", "b", "c", "d"])
+        #expect(after.map(\.trackId) == ["a", "e", "b", "c", "d"])
 
         for row in after where row.id != moved.id {
             #expect(row.updatedAt == 1_000)
@@ -64,7 +64,7 @@ struct PlaylistsTests {
         try store.moveItem(added[1].id, in: list.id, to: 1, now: 5_000)
 
         #expect(try store.pendingOps().count == opsBefore)
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["a", "b", "c"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["a", "b", "c"])
         #expect(try store.items(in: list.id)[1].updatedAt == 0)
     }
 
@@ -77,13 +77,13 @@ struct PlaylistsTests {
         let added = try store.addTracks(links(["a", "b", "c", "d"]), to: list.id, now: 0)
 
         try store.moveItem(added[2].id, in: list.id, to: 0, now: 1)
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["c", "a", "b", "d"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["c", "a", "b", "d"])
 
         try store.moveItem(added[0].id, in: list.id, to: 3, now: 2)
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["c", "b", "d", "a"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["c", "b", "d", "a"])
 
         try store.moveItem(added[3].id, in: list.id, to: 1, now: 3)
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["c", "d", "b", "a"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["c", "d", "b", "a"])
     }
 
     /// Fractional keys lengthen as gaps are subdivided; the failure mode would be two
@@ -108,7 +108,7 @@ struct PlaylistsTests {
             try store.moveItem(current[from].id, in: list.id, to: to, now: Millis(1_000 + step))
 
             expected.insert(expected.remove(at: from), at: to)
-            #expect(try store.items(in: list.id).map(\.jellyfinId) == expected)
+            #expect(try store.items(in: list.id).map(\.trackId) == expected)
         }
 
         let final = try store.items(in: list.id)
@@ -122,7 +122,7 @@ struct PlaylistsTests {
         try store.addTracks(links(["a", "b"]), to: list.id, now: 0)
         try store.addTracks(links(["a", "c"]), to: list.id, now: 1)
 
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["a", "b", "a", "c"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["a", "b", "a", "c"])
         #expect(try store.itemCount(in: list.id) == 4)
     }
 
@@ -133,11 +133,11 @@ struct PlaylistsTests {
         try store.addTracks(links(["a", "b", "c"]), to: list.id, now: 0)
 
         try store.insertTracks(links(["x", "y"]), into: list.id, at: 1, now: 1)
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["a", "x", "y", "b", "c"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["a", "x", "y", "b", "c"])
 
         try store.insertTracks(links(["z"]), into: list.id, at: 0, now: 2)
         try store.insertTracks(links(["w"]), into: list.id, at: 99, now: 3)
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["z", "a", "x", "y", "b", "c", "w"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["z", "a", "x", "y", "b", "c", "w"])
     }
 
     @Test("a removed track leaves the listing and the count but keeps its row")
@@ -148,7 +148,7 @@ struct PlaylistsTests {
 
         try store.removeItem(added[1].id, now: 1)
 
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["a", "c"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["a", "c"])
         #expect(try store.itemCount(in: list.id) == 2)
 
         let rows = try store.read { try PlaylistItem.fetchAll($0) }
@@ -397,7 +397,7 @@ struct PlaylistsTests {
         let store = try store()
         let list = try store.createPlaylist(name: "Road", now: 0)
         try store.addTracks(
-            [TrackLink(jellyfinId: "old-1", contentKey: "k1"), TrackLink(jellyfinId: "old-2", contentKey: "k2")],
+            [TrackLink(trackId: "old-1", contentKey: "k1"), TrackLink(trackId: "old-2", contentKey: "k2")],
             to: list.id,
             now: 0
         )
@@ -406,7 +406,7 @@ struct PlaylistsTests {
         let report = try store.relinkItemsAgainstTrackCache(now: 10)
 
         #expect(report == RelinkReport(checked: 2, relinked: 2, recovered: 0, unresolved: 0))
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["new-1", "new-2"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["new-1", "new-2"])
         #expect(try store.items(in: list.id).allSatisfy { !$0.isUnresolved })
     }
 
@@ -417,7 +417,7 @@ struct PlaylistsTests {
         let store = try store()
         let list = try store.createPlaylist(name: "Road", now: 0)
         try store.addTracks(
-            [TrackLink(jellyfinId: "old-1", contentKey: "k1"), TrackLink(jellyfinId: "old-2", contentKey: "k2")],
+            [TrackLink(trackId: "old-1", contentKey: "k1"), TrackLink(trackId: "old-2", contentKey: "k2")],
             to: list.id,
             now: 0
         )
@@ -429,7 +429,7 @@ struct PlaylistsTests {
         let items = try store.items(in: list.id)
         #expect(items.count == 2)
         let missing = try #require(items.first { $0.isUnresolved })
-        #expect(missing.linkedJellyfinId == "old-2")
+        #expect(missing.linkedTrackId == "old-2")
         #expect(missing.contentKey == "k2")
 
         // A second pass has nothing new to say, and must not write an op saying it.
@@ -443,7 +443,7 @@ struct PlaylistsTests {
     func markedTrackRecovers() throws {
         let store = try store()
         let list = try store.createPlaylist(name: "Road", now: 0)
-        try store.addTracks([TrackLink(jellyfinId: "old-1", contentKey: "k1")], to: list.id, now: 0)
+        try store.addTracks([TrackLink(trackId: "old-1", contentKey: "k1")], to: list.id, now: 0)
         try cache(store, [(id: "unrelated", key: "other")])
 
         #expect(try store.relinkItemsAgainstTrackCache(now: 1).unresolved == 1)
@@ -454,7 +454,7 @@ struct PlaylistsTests {
 
         let item = try #require(try store.items(in: list.id).first)
         #expect(!item.isUnresolved)
-        #expect(item.jellyfinId == "old-1")
+        #expect(item.trackId == "old-1")
     }
 
     /// The first launch after an install has an empty cache and a full library. The
@@ -477,7 +477,7 @@ struct PlaylistsTests {
     func relinkRecordsOps() throws {
         let store = try store()
         let list = try store.createPlaylist(name: "Road", now: 0)
-        let added = try store.addTracks([TrackLink(jellyfinId: "old-1", contentKey: "k1")], to: list.id, now: 0)
+        let added = try store.addTracks([TrackLink(trackId: "old-1", contentKey: "k1")], to: list.id, now: 0)
         try cache(store, [(id: "new-1", key: "k1")])
 
         try store.relinkItemsAgainstTrackCache(now: 10)
@@ -495,7 +495,7 @@ struct PlaylistsTests {
     func liveTracksAreUntouched() throws {
         let store = try store()
         let list = try store.createPlaylist(name: "Road", now: 0)
-        try store.addTracks([TrackLink(jellyfinId: "live", contentKey: "k1")], to: list.id, now: 0)
+        try store.addTracks([TrackLink(trackId: "live", contentKey: "k1")], to: list.id, now: 0)
         try cache(store, [(id: "live", key: "k1"), (id: "duplicate", key: "k1")])
 
         let report = try store.relinkItemsAgainstTrackCache(now: 10)
@@ -513,7 +513,7 @@ struct PlaylistCoverTests {
 
     private func cache(_ store: CurationStore, track: String, album: String) throws {
         try store.cacheTracks([TrackRef(
-            jellyfinId: track,
+            trackId: track,
             contentKey: "key-\(track)",
             title: track,
             artist: "Artist",
@@ -559,7 +559,7 @@ struct PlaylistCoverTests {
         }
         try store.addTracks(
             [("t1", "a1"), ("t2", "a1"), ("t3", "a2"), ("t4", "a3")]
-                .map { TrackLink(jellyfinId: $0.0, contentKey: "key-\($0.0)") },
+                .map { TrackLink(trackId: $0.0, contentKey: "key-\($0.0)") },
             to: list.id
         )
 
@@ -575,8 +575,8 @@ struct PlaylistCoverTests {
             try cache(store, track: track, album: album)
         }
         let items = try store.addTracks(
-            [TrackLink(jellyfinId: "t1", contentKey: "key-t1"),
-             TrackLink(jellyfinId: "t2", contentKey: "key-t2")],
+            [TrackLink(trackId: "t1", contentKey: "key-t1"),
+             TrackLink(trackId: "t2", contentKey: "key-t2")],
             to: list.id
         )
         try store.removeItem(try #require(items.first).id)
@@ -592,7 +592,7 @@ struct PlaylistCoverTests {
         var ids: [String] = []
         for index in 0..<3 {
             let list = try store.createPlaylist(name: "List \(index)")
-            try store.addTracks([TrackLink(jellyfinId: "t1", contentKey: "key-t1")], to: list.id)
+            try store.addTracks([TrackLink(trackId: "t1", contentKey: "key-t1")], to: list.id)
             ids.append(list.id)
         }
         let covers = try store.coverAlbums(for: ids)
@@ -807,7 +807,7 @@ struct CoverPublishingTests {
         #expect(try store.playlist(list.id)?.artworkItemId == "album-1")
     }
 
-    /// A cover that stopped being true is worse than no cover: Jellyfin builds its own
+    /// A cover that stopped being true is worse than no cover: the server builds its own
     /// collage for a playlist with no artwork, which is the same picture kept honest.
     @Test("a playlist with only a mosaic has nothing to publish")
     func mosaicsAreNotPublished() throws {

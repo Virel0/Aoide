@@ -58,28 +58,28 @@ public enum FinishRate {
 public extension CurationStore {
     /// Finish counts per track. Every requested id comes back, at zero if it has
     /// no history, so a caller can sum without checking for gaps.
-    func finishCounts(jellyfinIds: [String]) throws -> [String: FinishCounts] {
-        guard !jellyfinIds.isEmpty else { return [:] }
-        var found = Dictionary(uniqueKeysWithValues: jellyfinIds.map { ($0, FinishCounts()) })
+    func finishCounts(trackIds: [String]) throws -> [String: FinishCounts] {
+        guard !trackIds.isEmpty else { return [:] }
+        var found = Dictionary(uniqueKeysWithValues: trackIds.map { ($0, FinishCounts()) })
 
         // Read out of the closure and merge here: the read body is `@Sendable`,
         // so it may not write to anything it captured.
         let measured: [(String, FinishCounts)] = try read { db in
             var rows: [(String, FinishCounts)] = []
-            for chunk in stride(from: 0, to: jellyfinIds.count, by: HistorySQL.maxParameters) {
-                let ids = Array(jellyfinIds[chunk..<min(chunk + HistorySQL.maxParameters, jellyfinIds.count)])
+            for chunk in stride(from: 0, to: trackIds.count, by: HistorySQL.maxParameters) {
+                let ids = Array(trackIds[chunk..<min(chunk + HistorySQL.maxParameters, trackIds.count)])
                 let fetched = try Row.fetchAll(db, sql: """
-                    SELECT jellyfinId,
+                    SELECT trackId,
                            COUNT(*) AS starts,
                            SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) AS completed
                     FROM playEvent
                     WHERE endedAt IS NOT NULL
                       AND (completed = 1 OR skipped = 1)
-                      AND jellyfinId IN (\(Self.placeholders(ids.count)))
-                    GROUP BY jellyfinId
+                      AND trackId IN (\(Self.placeholders(ids.count)))
+                    GROUP BY trackId
                     """, arguments: StatementArguments(ids))
                 for row in fetched {
-                    rows.append((row["jellyfinId"], FinishCounts(starts: row["starts"], completed: row["completed"])))
+                    rows.append((row["trackId"], FinishCounts(starts: row["starts"], completed: row["completed"])))
                 }
             }
             return rows
@@ -89,7 +89,7 @@ public extension CurationStore {
     }
 
     /// The finish rate over a set of tracks, in one pass.
-    func finishRate(jellyfinIds: [String]) throws -> Double? {
-        FinishRate.rate(over: try finishCounts(jellyfinIds: jellyfinIds).values)
+    func finishRate(trackIds: [String]) throws -> Double? {
+        FinishRate.rate(over: try finishCounts(trackIds: trackIds).values)
     }
 }

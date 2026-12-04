@@ -17,7 +17,7 @@ struct TrackCacheTests {
 
     private func track(_ id: String, key: String, seenAt: Millis) -> TrackRef {
         TrackRef(
-            jellyfinId: id,
+            trackId: id,
             contentKey: key,
             title: id,
             artist: "Artist",
@@ -42,7 +42,7 @@ struct TrackCacheTests {
         #expect(try store.pruneTracks(notSeenSince: 200) == 1)
 
         #expect(try store.cachedTrackCount() == 1)
-        #expect(try store.cachedTracks(jellyfinIds: ["kept", "retired"]).keys.sorted() == ["kept"])
+        #expect(try store.cachedTracks(trackIds: ["kept", "retired"]).keys.sorted() == ["kept"])
     }
 
     @Test("pruning against a cutoff nothing predates removes nothing")
@@ -69,7 +69,7 @@ struct TrackCacheTests {
 
     /// The scenario the content key exists for, run the way the app runs it.
     ///
-    /// Jellyfin ids are derived per file, so moving the music folder and rescanning
+    /// Track ids are derived per file, so moving the music folder and rescanning
     /// mints a new id for every song. Without the prune the retired ids are still in
     /// the cache, `live` answers yes for all of them, and the repair reports nothing
     /// done while every row on the playlist screen renders as unavailable — which is
@@ -85,7 +85,7 @@ struct TrackCacheTests {
             track("old-2", key: "k2", seenAt: 100)
         ])
         try store.addTracks(
-            [TrackLink(jellyfinId: "old-1", contentKey: "k1"), TrackLink(jellyfinId: "old-2", contentKey: "k2")],
+            [TrackLink(trackId: "old-1", contentKey: "k1"), TrackLink(trackId: "old-2", contentKey: "k2")],
             to: list.id,
             now: 100
         )
@@ -98,13 +98,13 @@ struct TrackCacheTests {
 
         // Relinking here is the bug: four cached ids, all of them "live".
         #expect(try store.relinkItemsAgainstTrackCache(now: 300).changed == 0)
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["old-1", "old-2"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["old-1", "old-2"])
 
         // With the pass's own cutoff applied first, the same call repairs both rows.
         #expect(try store.pruneTracks(notSeenSince: 200) == 2)
         let report = try store.relinkItemsAgainstTrackCache(now: 300)
         #expect(report == RelinkReport(checked: 2, relinked: 2, recovered: 0, unresolved: 0))
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["new-1", "new-2"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["new-1", "new-2"])
         #expect(try store.items(in: list.id).allSatisfy { !$0.isUnresolved })
     }
 
@@ -116,7 +116,7 @@ struct TrackCacheTests {
         let store = try store()
         try store.cacheTracks([track("old", key: "k", seenAt: 100)])
         try store.append(PlayEvent(
-            jellyfinId: "old",
+            trackId: "old",
             contentKey: "k",
             startedAt: 150,
             endedAt: 150 + 200_000,

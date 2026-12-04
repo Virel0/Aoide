@@ -2,8 +2,9 @@
 
 > **Since 2026-10-30** Aoide runs on [Melete](https://github.com/Virel0/Melete),
 > which serves the sidecar's `/aoide/*` routes at the same paths, signed in with
-> Melete's tokens. Where this says Jellyfin ids, read Melete track ids. The
-> brief is kept as written.
+> Melete's tokens. Track ids are Melete's, and the server the brief was
+> written for is called the previous server; the brief is otherwise kept as
+> written.
 
 *Proposed 2026-09-10 from the client side. Asks the sidecar for two numbers per
 track that neither client can compute for a file it does not hold. Same shape as
@@ -49,7 +50,7 @@ word and rubato classical have no meaningful single tempo, and a made-up 128
 there is worse than nothing.
 
 *As built (sidecar 1.11.0.0):* envelope autocorrelation in C#, not `aubio` or
-Essentia — Jellyfin ships ffmpeg and nothing else, and a plugin that is one
+Essentia — the previous server ships ffmpeg and nothing else, and a plugin that is one
 managed DLL should not need an admin to install a native library first for two
 numbers used only for ordering. Verified within about a BPM at 90–170 on
 synthesised beats, at any loudness; held tones, noise, silence and anything
@@ -90,20 +91,20 @@ than only in the server.
 ## Endpoint
 
 ```
-GET /aoide/audio-analysis?ids=<jellyfinId>,<jellyfinId>,…      (≤ 200 ids)
+GET /aoide/audio-analysis?ids=<trackId>,<trackId>,…      (≤ 200 ids)
 Authorization: MediaBrowser Token="…"                          (the user's, as everywhere)
 
 200 {
   "analysis": {
-    "<jellyfinId>": {
+    "<trackId>": {
       "loudnessLufs": -9.7,
       "truePeakDbfs": -0.3,
       "bpm": 128.0,
       "bpmConfidence": 0.82
     },
-    "<jellyfinId>": null          // measured; nothing worth reporting
+    "<trackId>": null          // measured; nothing worth reporting
   },
-  "pending": ["<jellyfinId>"]     // not measured yet, ask again later
+  "pending": ["<trackId>"]     // not measured yet, ask again later
 }
 ```
 

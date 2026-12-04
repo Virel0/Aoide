@@ -87,7 +87,7 @@ is finished with no stem, not retried forever, as with grids.
 ### 4. Endpoints
 
 ```
-GET /aoide/stems?ids=<jellyfinId>,…      (≤ 200)
+GET /aoide/stems?ids=<trackId>,…      (≤ 200)
 ```
 
 ```json
@@ -110,7 +110,7 @@ GET /aoide/stems?ids=<jellyfinId>,…      (≤ 200)
   playing without stems.
 
 ```
-GET /aoide/stems/<jellyfinId>/vocals     → audio/flac
+GET /aoide/stems/<trackId>/vocals     → audio/flac
 ```
 
 Range requests, please: the phone will download a stem the way it downloads
@@ -122,7 +122,7 @@ stem), the same pattern as `beatGrids` / `gridded`, plus
 
 ### 5. Storage
 
-Under the plugin's data folder, one file per track, named by Jellyfin id.
+Under the plugin's data folder, one file per track, named by track id.
 Deleted when the track leaves the library. A size cap in the plugin
 settings, and the coverage endpoint reports the bytes used. A vocal FLAC is
 roughly a third to a half of the original's size.

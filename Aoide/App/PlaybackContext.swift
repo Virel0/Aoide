@@ -124,7 +124,7 @@ enum PlaybackContext {
         // the track is played from a list.
         let durationMs = track.duration.map { Int(($0.seconds * 1000).rounded()) }
         return TrackRef(
-            jellyfinId: track.id,
+            trackId: track.id,
             contentKey: ContentKey.make(
                 artist: track.artist,
                 album: track.album,

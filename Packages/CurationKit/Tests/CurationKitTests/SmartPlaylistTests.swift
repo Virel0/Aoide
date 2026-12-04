@@ -28,23 +28,23 @@ struct SmartPlaylistTests {
         let store = try CurationStore.inMemory(deviceId: "phone")
 
         try seed(store, TrackRef(
-            jellyfinId: "so-what", contentKey: "k1", title: "So What",
+            trackId: "so-what", contentKey: "k1", title: "So What",
             artist: "Miles Davis", album: "Kind of Blue", albumArtist: "Miles Davis",
             durationMs: 545_000, year: 1959, genres: ["Jazz", "Modal"], lastSeenAt: now
         ))
         try seed(store, TrackRef(
-            jellyfinId: "paranoid", contentKey: "k2", title: "Paranoid Android",
+            trackId: "paranoid", contentKey: "k2", title: "Paranoid Android",
             artist: "Radiohead", album: "OK Computer", albumArtist: "Radiohead",
             durationMs: 383_000, year: 1997, genres: ["Alternative Rock"], lastSeenAt: now
         ))
         // No album artist, deliberately: negative text rules have to cope with NULL.
         try seed(store, TrackRef(
-            jellyfinId: "autumn", contentKey: "k3", title: "Autumn Leaves",
+            trackId: "autumn", contentKey: "k3", title: "Autumn Leaves",
             artist: "Bill Evans", album: "Portrait in Jazz", albumArtist: nil,
             durationMs: 350_000, year: 1960, genres: ["Jazz", "Bebop"], lastSeenAt: now
         ))
         try seed(store, TrackRef(
-            jellyfinId: "xtal", contentKey: "k4", title: "Xtal",
+            trackId: "xtal", contentKey: "k4", title: "Xtal",
             artist: "Aphex Twin", album: "Selected Ambient Works", albumArtist: "Aphex Twin",
             durationMs: 293_000, year: 1992, genres: ["Electronic"], lastSeenAt: now
         ))
@@ -57,11 +57,11 @@ struct SmartPlaylistTests {
         try store.append(play("paranoid", at: now - 2 * day, played: 10_000))
         try store.append(play("autumn", at: now - 5 * day, played: 20_000))
 
-        try store.record(Like(jellyfinId: "so-what", contentKey: "k1", liked: true, updatedAt: now, originDevice: ""))
-        try store.record(Like(jellyfinId: "paranoid", contentKey: "k2", liked: false, updatedAt: now, originDevice: ""))
+        try store.record(Like(trackId: "so-what", contentKey: "k1", liked: true, updatedAt: now, originDevice: ""))
+        try store.record(Like(trackId: "paranoid", contentKey: "k2", liked: false, updatedAt: now, originDevice: ""))
         // Soft-deleted, so it must read as unliked rather than as liked.
         try store.record(
-            Like(jellyfinId: "autumn", contentKey: "k3", liked: true, updatedAt: now, originDevice: ""),
+            Like(trackId: "autumn", contentKey: "k3", liked: true, updatedAt: now, originDevice: ""),
             deleted: true
         )
 
@@ -74,7 +74,7 @@ struct SmartPlaylistTests {
 
     private func play(_ trackId: String, at started: Millis, played: Int, completed: Bool = false) -> PlayEvent {
         PlayEvent(
-            jellyfinId: trackId,
+            trackId: trackId,
             contentKey: trackId,
             startedAt: started,
             endedAt: started + Millis(played),
@@ -261,11 +261,11 @@ struct SmartPlaylistTests {
         let store = try CurationStore.inMemory(deviceId: "phone")
         let payload = "'; DROP TABLE playlist; --"
         try seed(store, TrackRef(
-            jellyfinId: "bobby", contentKey: "kb", title: payload,
+            trackId: "bobby", contentKey: "kb", title: payload,
             artist: payload, album: "Exploits of a Mom", durationMs: 1000, lastSeenAt: now
         ))
         try seed(store, TrackRef(
-            jellyfinId: "innocent", contentKey: "ki", title: "Innocent",
+            trackId: "innocent", contentKey: "ki", title: "Innocent",
             artist: "Somebody", album: "Elsewhere", durationMs: 1000, lastSeenAt: now
         ))
         try store.record(Playlist(name: "Survivor", sortIndex: FractionalIndex.initial, updatedAt: now, originDevice: ""))
@@ -286,11 +286,11 @@ struct SmartPlaylistTests {
     func likeWildcardsAreEscaped() throws {
         let store = try CurationStore.inMemory(deviceId: "phone")
         try seed(store, TrackRef(
-            jellyfinId: "endurance", contentKey: "ke", title: "100% Endurance",
+            trackId: "endurance", contentKey: "ke", title: "100% Endurance",
             artist: "A", album: "A", durationMs: 1000, lastSeenAt: now
         ))
         try seed(store, TrackRef(
-            jellyfinId: "years", contentKey: "ky", title: "100 Years",
+            trackId: "years", contentKey: "ky", title: "100 Years",
             artist: "B", album: "B", durationMs: 1000, lastSeenAt: now
         ))
 
@@ -309,7 +309,7 @@ struct SmartPlaylistTests {
         let store = try CurationStore.inMemory(deviceId: "phone")
         for (id, duration) in [("short", 180_000), ("long", 1_200_000), ("unknown", nil as Int?)] {
             try seed(store, TrackRef(
-                jellyfinId: id, contentKey: id, title: id, artist: "A", album: "A",
+                trackId: id, contentKey: id, title: id, artist: "A", album: "A",
                 durationMs: duration, lastSeenAt: now
             ))
         }
@@ -538,7 +538,7 @@ struct SmartPlaylistTests {
         let store = try CurationStore.inMemory(deviceId: "phone")
         for (track, album) in [("a", "x1"), ("b", "x1"), ("c", nil), ("d", "x2"), ("e", "x3"), ("f", "x4"), ("g", "x5")] {
             try seed(store, TrackRef(
-                jellyfinId: track, contentKey: track, title: track, artist: "Artist",
+                trackId: track, contentKey: track, title: track, artist: "Artist",
                 album: album ?? "", albumId: album, lastSeenAt: now
             ))
         }
