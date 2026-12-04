@@ -11,17 +11,17 @@ import GRDB
 /// only an id would dangle with nothing left to search by; `relinkItems` is what
 /// the second half is for.
 public struct TrackLink: Hashable, Sendable {
-    public var jellyfinId: String
+    public var trackId: String
     public var contentKey: String
 
-    public init(jellyfinId: String, contentKey: String) {
-        self.jellyfinId = jellyfinId
+    public init(trackId: String, contentKey: String) {
+        self.trackId = trackId
         self.contentKey = contentKey
     }
 
     /// From a cached library row, which already carries both halves.
     public init(_ track: TrackRef) {
-        self.init(jellyfinId: track.jellyfinId, contentKey: track.contentKey)
+        self.init(trackId: track.trackId, contentKey: track.contentKey)
     }
 }
 
@@ -57,7 +57,7 @@ public struct RelinkReport: Equatable, Sendable {
 }
 
 public extension PlaylistItem {
-    /// Stamped onto `jellyfinId` when a relink pass finds no track for the entry.
+    /// Stamped onto `trackId` when a relink pass finds no track for the entry.
     ///
     /// The schema has no `unresolved` column and this deliberately does not add one:
     /// the state is a property of the id — "this no longer points anywhere" — and a
@@ -65,20 +65,20 @@ public extension PlaylistItem {
     /// before the flag could travel. Living inside a column that already syncs, it
     /// travels for free, and a build that has never heard of the marker simply fails
     /// to resolve the id, which is precisely the situation the entry is in. Track
-    /// ids are integers (hex GUIDs in entries from Jellyfin), so a colon cannot
+    /// ids are integers (hex GUIDs in entries from the previous server), so a colon cannot
     /// occur in a real one and the marker can never be mistaken for part of an id.
     static let unresolvedPrefix = "unresolved:"
 
-    var isUnresolved: Bool { jellyfinId?.hasPrefix(Self.unresolvedPrefix) ?? false }
+    var isUnresolved: Bool { trackId?.hasPrefix(Self.unresolvedPrefix) ?? false }
 
     /// The id to actually play or look up, marker stripped; `nil` while pending.
     ///
     /// The last id that did resolve is kept rather than blanked, because the usual
     /// cause of a miss is an unmounted drive or a paused server, and those come back
     /// under the same id.
-    var linkedJellyfinId: String? {
-        guard let jellyfinId else { return nil }
-        return isUnresolved ? String(jellyfinId.dropFirst(Self.unresolvedPrefix.count)) : jellyfinId
+    var linkedTrackId: String? {
+        guard let trackId else { return nil }
+        return isUnresolved ? String(trackId.dropFirst(Self.unresolvedPrefix.count)) : trackId
     }
 }
 
@@ -459,24 +459,24 @@ public extension CurationStore {
     /// the mark lives.
     @discardableResult
     func relinkItems(
-        live: (_ jellyfinId: String) -> Bool,
+        live: (_ trackId: String) -> Bool,
         resolving resolve: (_ contentKey: String) -> String?,
         now: Millis = Date().millis
     ) throws -> RelinkReport {
         // A waiting song has no track to relink; Melete swaps one in when it arrives.
         let items = try read { db in
-            try PlaylistItem.filter(Column("deleted") == false && Column("jellyfinId") != nil).fetchAll(db)
+            try PlaylistItem.filter(Column("deleted") == false && Column("trackId") != nil).fetchAll(db)
         }
 
         var report = RelinkReport()
         report.checked = items.count
 
         for var item in items {
-            guard let current = item.linkedJellyfinId, let contentKey = item.contentKey else { continue }
+            guard let current = item.linkedTrackId, let contentKey = item.contentKey else { continue }
 
             if live(current) {
                 guard item.isUnresolved else { continue }
-                item.jellyfinId = current
+                item.trackId = current
                 try record(item, at: now)
                 report.recovered += 1
                 continue
@@ -487,14 +487,14 @@ public extension CurationStore {
                 // trust `live` and leave the row alone rather than writing an op that
                 // changes nothing.
                 guard replacement != current || item.isUnresolved else { continue }
-                item.jellyfinId = replacement
+                item.trackId = replacement
                 try record(item, at: now)
                 report.relinked += 1
                 continue
             }
 
             guard !item.isUnresolved else { continue }
-            item.jellyfinId = PlaylistItem.unresolvedPrefix + current
+            item.trackId = PlaylistItem.unresolvedPrefix + current
             try record(item, at: now)
             report.unresolved += 1
         }
@@ -512,12 +512,12 @@ public extension CurationStore {
         // every entry in every playlist unresolved.
         guard !cache.isEmpty else { return RelinkReport() }
 
-        let live = Set(cache.map(\.jellyfinId))
+        let live = Set(cache.map(\.trackId))
         var byContentKey: [String: String] = [:]
         // Last one wins on a duplicate fingerprint: two files that normalise to the
         // same key are the same recording twice over, so either id is a correct
         // answer and there is nothing to choose between them.
-        for track in cache { byContentKey[track.contentKey] = track.jellyfinId }
+        for track in cache { byContentKey[track.contentKey] = track.trackId }
 
         return try relinkItems(
             live: { live.contains($0) },
@@ -607,7 +607,7 @@ private extension CurationStore {
             created.append(try record(
                 PlaylistItem(
                     playlistId: playlistId,
-                    jellyfinId: link.jellyfinId,
+                    trackId: link.trackId,
                     contentKey: link.contentKey,
                     position: position,
                     updatedAt: now,
@@ -681,7 +681,7 @@ public extension CurationStore {
                 sql: """
                 SELECT i.playlistId AS playlistId, t.albumId AS albumId
                 FROM playlistItem i
-                JOIN track t ON t.jellyfinId = i.jellyfinId
+                JOIN track t ON t.trackId = i.trackId
                 WHERE i.deleted = 0 AND t.albumId IS NOT NULL AND i.playlistId IN (\(placeholders))
                 ORDER BY i.playlistId, i.position
                 """,

@@ -128,16 +128,16 @@ struct PlayHistoryTests {
 
     private func cache(
         _ store: CurationStore,
-        _ jellyfinId: String,
+        _ trackId: String,
         artist: String = "Artist",
         album: String = "Album",
         albumArtist: String? = nil,
         durationMs: Int?
     ) throws {
         let track = TrackRef(
-            jellyfinId: jellyfinId,
-            contentKey: jellyfinId,
-            title: jellyfinId,
+            trackId: trackId,
+            contentKey: trackId,
+            title: trackId,
             artist: artist,
             album: album,
             albumArtist: albumArtist,
@@ -150,15 +150,15 @@ struct PlayHistoryTests {
     @discardableResult
     private func play(
         _ store: CurationStore,
-        _ jellyfinId: String,
+        _ trackId: String,
         at startedAt: Millis,
         msPlayed: Int,
         durationMs: Int?,
         completed: Bool? = nil
     ) throws -> PlayEvent {
         let event = try store.beginPlay(
-            jellyfinId: jellyfinId,
-            contentKey: jellyfinId,
+            trackId: trackId,
+            contentKey: trackId,
             source: .album,
             at: startedAt
         )
@@ -178,7 +178,7 @@ struct PlayHistoryTests {
     @Test("finishing replaces the unsynced begin op rather than queueing a second")
     func finishReplacesPendingOp() throws {
         let store = try store()
-        let event = try store.beginPlay(jellyfinId: "t1", contentKey: "k1", at: 1_000)
+        let event = try store.beginPlay(trackId: "t1", contentKey: "k1", at: 1_000)
         #expect(try store.pendingOps().count == 1)
 
         try store.finishPlay(event, msPlayed: 180_000, trackDurationMs: 200_000, endedAt: 181_000)
@@ -201,7 +201,7 @@ struct PlayHistoryTests {
     @Test("finishing after a sync appends a correction under a fresh op id")
     func finishAfterSync() throws {
         let store = try store()
-        let event = try store.beginPlay(jellyfinId: "t1", contentKey: "k1", at: 1_000)
+        let event = try store.beginPlay(trackId: "t1", contentKey: "k1", at: 1_000)
         let beginOp = try #require(try store.pendingOps().first)
         try store.markSynced([beginOp.opId])
 
@@ -224,9 +224,9 @@ struct PlayHistoryTests {
     func abandonedPlay() throws {
         let store = try store()
         try cache(store, "t1", durationMs: 200_000)
-        try store.beginPlay(jellyfinId: "t1", contentKey: "k1", at: 1_000)
+        try store.beginPlay(trackId: "t1", contentKey: "k1", at: 1_000)
 
-        let stats = try store.stats(jellyfinId: "t1")
+        let stats = try store.stats(trackId: "t1")
         #expect(stats.playCount == 0)
         #expect(stats.skipCount == 0)
         // Nothing was played, so there is no last-played date to report — but the
@@ -244,13 +244,13 @@ struct PlayHistoryTests {
         let store = try store()
         try cache(store, "t1", durationMs: 200_000)
         try store.recordPlay(
-            jellyfinId: "t1",
+            trackId: "t1",
             contentKey: "k1",
             startedAt: 1_000,
             msPlayed: 5_000,
             trackDurationMs: 200_000
         )
-        #expect(try store.stats(jellyfinId: "t1").skipCount == 1)
+        #expect(try store.stats(trackId: "t1").skipCount == 1)
         #expect(try store.pendingOps().count == 1)
     }
 
@@ -270,7 +270,7 @@ struct PlayHistoryTests {
         // The middle band: a third of the track, counted as neither.
         try play(store, "t1", at: 30_000, msPlayed: 70_000, durationMs: 200_000)
 
-        let stats = try store.stats(jellyfinId: "t1")
+        let stats = try store.stats(trackId: "t1")
         #expect(stats.playCount == 3)
         #expect(stats.skipCount == 2)
         #expect(stats.totalMsPlayed == 3 * 200_000 + 2 * 5_000 + 70_000)
@@ -281,7 +281,7 @@ struct PlayHistoryTests {
         #expect(stats.firstPlayedAt == 10_000)
         #expect(stats.lastPlayedAt == 12_000)
         #expect(stats.lastStartedAt == 30_000)
-        #expect(try store.playCount(jellyfinId: "t1") == 3)
+        #expect(try store.playCount(trackId: "t1") == 3)
     }
 
     /// The SQL rebuilds the threshold from the cached duration, and it has to land on
@@ -296,8 +296,8 @@ struct PlayHistoryTests {
         try play(store, "on", at: 1_000, msPlayed: 100_000, durationMs: 200_000)
         try play(store, "under", at: 1_000, msPlayed: 99_999, durationMs: 200_000)
 
-        #expect(try store.playCount(jellyfinId: "on") == 1)
-        #expect(try store.playCount(jellyfinId: "under") == 0)
+        #expect(try store.playCount(trackId: "on") == 1)
+        #expect(try store.playCount(trackId: "under") == 0)
     }
 
     /// If the cache holds a stale duration, the recomputed threshold can disagree with
@@ -309,7 +309,7 @@ struct PlayHistoryTests {
         try cache(store, "t1", durationMs: 60_000)
         try play(store, "t1", at: 1_000, msPlayed: 50_000, durationMs: 720_000)
 
-        let stats = try store.stats(jellyfinId: "t1")
+        let stats = try store.stats(trackId: "t1")
         #expect(stats.skipCount == 1)
         #expect(stats.playCount == 0)
     }
@@ -318,7 +318,7 @@ struct PlayHistoryTests {
     func uncachedTrackCounts() throws {
         let store = try store()
         try play(store, "ghost", at: 1_000, msPlayed: 250_000, durationMs: nil)
-        #expect(try store.playCount(jellyfinId: "ghost") == 1)
+        #expect(try store.playCount(trackId: "ghost") == 1)
         #expect(try store.unattributedPlays() == 1)
         #expect(try store.topArtists().isEmpty)
     }
@@ -331,9 +331,9 @@ struct PlayHistoryTests {
         try play(store, "t1", at: 2_000, msPlayed: 5_000, durationMs: 200_000)
         try play(store, "t2", at: 3_000, msPlayed: 120_000, durationMs: 200_000)
 
-        let batched = try store.stats(jellyfinIds: ["t1", "t2", "t3"])
+        let batched = try store.stats(trackIds: ["t1", "t2", "t3"])
         for id in ["t1", "t2", "t3"] {
-            #expect(batched[id] == (try store.stats(jellyfinId: id)))
+            #expect(batched[id] == (try store.stats(trackId: id)))
         }
         #expect(batched["t1"]?.playCount == 1)
         #expect(batched["t1"]?.skipCount == 1)
@@ -345,9 +345,9 @@ struct PlayHistoryTests {
     @Test("every requested id comes back, zeroed when it has no history")
     func batchedFillsMisses() throws {
         let store = try store()
-        let stats = try store.stats(jellyfinIds: ["a", "b", "c"])
+        let stats = try store.stats(trackIds: ["a", "b", "c"])
         #expect(stats.count == 3)
-        #expect(stats["b"] == TrackStats.empty(jellyfinId: "b"))
+        #expect(stats["b"] == TrackStats.empty(trackId: "b"))
         #expect(stats["b"]?.hasHistory == false)
     }
 
@@ -358,7 +358,7 @@ struct PlayHistoryTests {
         try cache(store, "t7", durationMs: 200_000)
         try play(store, "t7", at: 1_000, msPlayed: 200_000, durationMs: 200_000)
 
-        let stats = try store.stats(jellyfinIds: ids)
+        let stats = try store.stats(trackIds: ids)
         #expect(stats.count == ids.count)
         #expect(stats["t7"]?.playCount == 1)
         #expect(stats["t999"]?.playCount == 0)
@@ -375,7 +375,7 @@ struct PlayHistoryTests {
         for index in 0..<9 { try play(store, "b", at: Millis(7_000 + index), msPlayed: 2_000, durationMs: 200_000) }
 
         let top = try store.topTracks(limit: 3)
-        #expect(top.map(\.jellyfinId) == ["c", "a", "b"])
+        #expect(top.map(\.trackId) == ["c", "a", "b"])
         #expect(top.map(\.playCount) == [3, 1, 1])
         #expect(try store.topTracks(limit: 1).count == 1)
     }
@@ -436,16 +436,16 @@ struct PlayHistoryTests {
             try play(store, "t1", at: Millis(1_000 + index), msPlayed: 200_000, durationMs: 200_000)
         }
         try play(store, "t1", at: 4_000, msPlayed: 5_000, durationMs: 200_000)
-        #expect(try store.skipRate(jellyfinId: "t1") == nil)
+        #expect(try store.skipRate(trackId: "t1") == nil)
 
         try play(store, "t1", at: 5_000, msPlayed: 5_000, durationMs: 200_000)
-        #expect(try store.skipRate(jellyfinId: "t1") == 0.4)
+        #expect(try store.skipRate(trackId: "t1") == 0.4)
     }
 
     @Test("a track with no history has no skip rate rather than a rate of zero")
     func skipRateUnknown() throws {
         let store = try store()
-        #expect(try store.skipRate(jellyfinId: "nothing") == nil)
+        #expect(try store.skipRate(trackId: "nothing") == nil)
     }
 
     // MARK: - Recap
@@ -477,7 +477,7 @@ struct PlayHistoryTests {
         #expect(recap.distinctArtists == 2)
         #expect(recap.distinctAlbums == 2)
         #expect(recap.unattributedPlays == 1)
-        #expect(recap.topTracks.map(\.jellyfinId) == ["t1", "t2", "t9"])
+        #expect(recap.topTracks.map(\.trackId) == ["t1", "t2", "t9"])
         #expect(recap.topArtists.first?.artist == "Aphex Twin")
         #expect(recap.topAlbums.first?.album == "SAW")
         #expect(recap.busiestDay?.playCount == 3)
@@ -549,10 +549,10 @@ struct PlayHistoryTests {
             try play(store, "neutral", at: Millis(2_000 + index), msPlayed: 200_000, durationMs: 200_000)
             try play(store, "skipped", at: Millis(3_000 + index), msPlayed: 2_000, durationMs: 200_000)
         }
-        try store.record(Like(jellyfinId: "loved", contentKey: "loved", liked: true, updatedAt: 0, originDevice: ""))
-        try store.record(Like(jellyfinId: "disliked", contentKey: "disliked", liked: false, updatedAt: 0, originDevice: ""))
+        try store.record(Like(trackId: "loved", contentKey: "loved", liked: true, updatedAt: 0, originDevice: ""))
+        try store.record(Like(trackId: "disliked", contentKey: "disliked", liked: false, updatedAt: 0, originDevice: ""))
 
-        let weights = try store.playWeights(jellyfinIds: ["loved", "neutral", "skipped", "disliked", "unheard"])
+        let weights = try store.playWeights(trackIds: ["loved", "neutral", "skipped", "disliked", "unheard"])
         #expect(weights.count == 5)
         // An id with no history at all still gets a weight; a missing key is a track
         // the shuffle can never pick.
@@ -574,12 +574,12 @@ struct PlayHistoryTests {
     func softDeletedLikeIgnored() throws {
         let store = try store()
         let like = try store.record(
-            Like(jellyfinId: "t1", contentKey: "t1", liked: false, updatedAt: 0, originDevice: "")
+            Like(trackId: "t1", contentKey: "t1", liked: false, updatedAt: 0, originDevice: "")
         )
-        let penalised = try #require(try store.playWeights(jellyfinIds: ["t1"])["t1"])
+        let penalised = try #require(try store.playWeights(trackIds: ["t1"])["t1"])
 
         try store.record(like, deleted: true)
-        let restored = try #require(try store.playWeights(jellyfinIds: ["t1"])["t1"])
+        let restored = try #require(try store.playWeights(trackIds: ["t1"])["t1"])
         #expect(restored > penalised)
     }
 }
@@ -614,7 +614,7 @@ struct FinishRateTests {
         let store = try CurationStore.inMemory(deviceId: "phone")
         // Three decided listens, two of them finished.
         for (completed, skipped) in [(true, false), (true, false), (false, true)] {
-            let event = try store.beginPlay(jellyfinId: "t1", contentKey: "k1")
+            let event = try store.beginPlay(trackId: "t1", contentKey: "k1")
             _ = try store.finishPlay(
                 event,
                 msPlayed: completed ? 200_000 : 3_000,
@@ -624,9 +624,9 @@ struct FinishRateTests {
             _ = (completed, skipped)
         }
         // One still open: no verdict, so it counts for nothing.
-        _ = try store.beginPlay(jellyfinId: "t1", contentKey: "k1")
+        _ = try store.beginPlay(trackId: "t1", contentKey: "k1")
 
-        let counts = try store.finishCounts(jellyfinIds: ["t1", "never-played"])
+        let counts = try store.finishCounts(trackIds: ["t1", "never-played"])
         #expect(counts["never-played"] == FinishCounts(starts: 0, completed: 0))
         let t1 = try #require(counts["t1"])
         #expect(t1.starts == 3, "the open listen must not count")
@@ -637,8 +637,8 @@ struct FinishRateTests {
     @Test("nothing asked for, nothing returned")
     func empty() throws {
         let store = try CurationStore.inMemory(deviceId: "phone")
-        #expect(try store.finishCounts(jellyfinIds: []).isEmpty)
-        #expect(try store.finishRate(jellyfinIds: []) == nil)
+        #expect(try store.finishCounts(trackIds: []).isEmpty)
+        #expect(try store.finishRate(trackIds: []) == nil)
     }
 }
 
@@ -660,7 +660,7 @@ struct ActivityTests {
     @Test("a listen carries what was set when it began")
     func recordedAtBegin() throws {
         let store = try store()
-        let event = try store.beginPlay(jellyfinId: "t1", contentKey: "k", activity: .gaming)
+        let event = try store.beginPlay(trackId: "t1", contentKey: "k", activity: .gaming)
         #expect(event.activity == "gaming")
 
         // Changing the tag afterwards must not rewrite a listen already under way.
@@ -672,7 +672,7 @@ struct ActivityTests {
     @Test("an untagged listen stays untagged rather than being guessed at")
     func untagged() throws {
         let store = try store()
-        let event = try store.beginPlay(jellyfinId: "t1", contentKey: "k")
+        let event = try store.beginPlay(trackId: "t1", contentKey: "k")
         #expect(event.activity == nil)
     }
 
@@ -680,7 +680,7 @@ struct ActivityTests {
     func splitByActivity() throws {
         let store = try store()
         for (activity, completed) in [(Activity.gaming, true), (.gaming, true), (.gaming, false), (.focus, false)] {
-            let event = try store.beginPlay(jellyfinId: "t1", contentKey: "k", activity: activity)
+            let event = try store.beginPlay(trackId: "t1", contentKey: "k", activity: activity)
             _ = try store.finishPlay(
                 event,
                 msPlayed: completed ? 200_000 : 3_000,
@@ -688,7 +688,7 @@ struct ActivityTests {
                 endedAt: Date().millis
             )
         }
-        let untagged = try store.beginPlay(jellyfinId: "t1", contentKey: "k")
+        let untagged = try store.beginPlay(trackId: "t1", contentKey: "k")
         _ = try store.finishPlay(untagged, msPlayed: 200_000, trackDurationMs: 200_000, endedAt: Date().millis)
 
         let split = try store.finishCounts(byActivity: ["t1"])

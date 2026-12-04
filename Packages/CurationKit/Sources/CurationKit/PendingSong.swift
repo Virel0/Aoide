@@ -3,7 +3,7 @@ import GRDB
 
 /// A song a playlist holds before the library does, as the sync log carries it.
 ///
-/// It stands in a `playlist_items` payload in place of `jellyfinId` and
+/// It stands in a `playlist_items` payload in place of `trackId` and
 /// `contentKey`. Every field is written, `null` when unknown, as Melete writes them.
 /// `requestId` is the song request that will bring it; `nil` when nothing could be
 /// asked for, and `why` then says why and it stays waiting. Once the song arrives,
@@ -63,7 +63,7 @@ public extension PlaylistItem {
     ) {
         self.id = id
         self.playlistId = playlistId
-        self.jellyfinId = nil
+        self.trackId = nil
         self.contentKey = nil
         self.pending = pending
         self.position = position

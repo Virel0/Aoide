@@ -147,7 +147,7 @@ struct ArtistDetailView: View {
         }
         guard !ids.isEmpty else { return }
         let wanted = ids
-        finishRate = try? await Task.detached { try db.finishRate(jellyfinIds: wanted) }.value
+        finishRate = try? await Task.detached { try db.finishRate(trackIds: wanted) }.value
     }
 
     private func playEverything(shuffled: Bool) async {

@@ -151,7 +151,7 @@ final class CarPlayBrowser: NSObject {
     private func kindLabel(_ kind: RecentContext.Kind) -> String {
         switch kind {
         case .album: "Album"
-        case .jellyfinPlaylist, .localPlaylist: "Playlist"
+        case .localPlaylist: "Playlist"
         case .station: "Station"
         case .song: "Song"
         }
@@ -410,10 +410,6 @@ final class CarPlayBrowser: NSObject {
         switch context.kind {
         case .album:
             if let tracks = try? await client.tracks(inAlbum: context.id) { play(tracks, startingAt: 0) }
-        case .jellyfinPlaylist:
-            // A playlist on the Jellyfin server Melete replaced: nothing to play.
-            RecentContextStore.shared.forget(context)
-            return
         case .localPlaylist:
             if let playlists {
                 await playlists.reload()

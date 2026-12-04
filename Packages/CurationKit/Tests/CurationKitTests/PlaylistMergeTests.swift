@@ -8,11 +8,11 @@ struct PlaylistMergeTests {
     private func store() throws -> CurationStore { try .inMemory(deviceId: "phone") }
 
     private func links(_ ids: [String]) -> [TrackLink] {
-        ids.map { TrackLink(jellyfinId: $0, contentKey: "key-\($0)") }
+        ids.map { TrackLink(trackId: $0, contentKey: "key-\($0)") }
     }
 
     private func ids(_ store: CurationStore, _ playlistId: String) throws -> [String?] {
-        try store.items(in: playlistId).map(\.jellyfinId)
+        try store.items(in: playlistId).map(\.trackId)
     }
 
     @Test("adds the source's songs to the end, in order, skipping ones already there")
@@ -47,8 +47,8 @@ struct PlaylistMergeTests {
         let store = try store()
         let source = try store.createPlaylist(name: "Source", now: 1_000)
         let target = try store.createPlaylist(name: "Target", now: 1_000)
-        try store.addTracks([TrackLink(jellyfinId: "new-id", contentKey: "same")], to: source.id, now: 1_000)
-        try store.addTracks([TrackLink(jellyfinId: "old-id", contentKey: "same")], to: target.id, now: 1_000)
+        try store.addTracks([TrackLink(trackId: "new-id", contentKey: "same")], to: source.id, now: 1_000)
+        try store.addTracks([TrackLink(trackId: "old-id", contentKey: "same")], to: target.id, now: 1_000)
 
         let report = try store.merge(playlist: source.id, into: target.id, now: 2_000)
 
@@ -73,7 +73,7 @@ struct PlaylistMergeTests {
         #expect(report == MergeReport(added: 1, waiting: 1))
         let merged = try store.items(in: target.id)
         #expect(merged.map(\.pending?.title) == ["Paper Lanterns", nil, "Low Tide"])
-        #expect(merged[1].jellyfinId == "a")
+        #expect(merged[1].trackId == "a")
     }
 
     @Test("an unrequested waiting song matches whatever its case and accents")
@@ -95,7 +95,7 @@ struct PlaylistMergeTests {
         try store.writeLocal { db in
             for (id, genre) in [("jazz-1", "Jazz"), ("rock-1", "Rock"), ("jazz-2", "Jazz")] {
                 try TrackRef(
-                    jellyfinId: id, contentKey: "key-\(id)", title: id, artist: "a", album: "b",
+                    trackId: id, contentKey: "key-\(id)", title: id, artist: "a", album: "b",
                     genres: [genre], lastSeenAt: 0
                 ).insert(db)
             }
@@ -108,7 +108,7 @@ struct PlaylistMergeTests {
 
         #expect(report.added == 2)
         #expect(Set(try ids(store, target.id).compactMap { $0 }) == ["jazz-1", "jazz-2"])
-        #expect(try store.items(in: target.id).allSatisfy { $0.contentKey == "key-\($0.jellyfinId ?? "")" })
+        #expect(try store.items(in: target.id).allSatisfy { $0.contentKey == "key-\($0.trackId ?? "")" })
     }
 
     @Test("a smart playlist can't be merged into, nor a playlist into itself")

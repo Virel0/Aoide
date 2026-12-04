@@ -144,16 +144,16 @@ public extension CurationStore {
     ///   - recentDepth: how many of the most recent to treat as "just heard".
     func tasteProfile(since: Millis = 0, depth: Int = 200, recentDepth: Int = 40) throws -> TasteProfile {
         struct Row: Decodable, FetchableRecord {
-            var jellyfinId: String
+            var trackId: String
             var artist: String?
             var genres: String?
         }
 
         let rows = try read { db in
             try Row.fetchAll(db, sql: """
-                SELECT playEvent.jellyfinId AS jellyfinId, track.artist AS artist, track.genres AS genres
+                SELECT playEvent.trackId AS trackId, track.artist AS artist, track.genres AS genres
                 FROM playEvent
-                LEFT JOIN track ON track.jellyfinId = playEvent.jellyfinId
+                LEFT JOIN track ON track.trackId = playEvent.trackId
                 WHERE playEvent.startedAt >= ?
                   AND playEvent.completed = 1
                 ORDER BY playEvent.startedAt DESC
@@ -189,7 +189,7 @@ public extension CurationStore {
         let recentArtists = try read { db -> Set<String> in
             guard !recent.isEmpty else { return [] }
             let artists = try String.fetchAll(db, sql: """
-                SELECT artist FROM track WHERE jellyfinId IN (\(Self.placeholders(recent.count)))
+                SELECT artist FROM track WHERE trackId IN (\(Self.placeholders(recent.count)))
                 """, arguments: StatementArguments(recent))
             return Set(artists.map { $0.lowercased() }.filter { !$0.isEmpty })
         }

@@ -10,16 +10,17 @@ below follows from it:
 - **The curation store is source of truth for** playlists, folders, likes, play
   history, queue state, and smart-playlist rules.
 
-Nothing here duplicates what the server does. The store began beside Jellyfin,
-whose music model was an afterthought on a video server (play counts that moved at
-playback *start*, albums with no play statistics), and the Aoide sidecar plugin
-synced it. Melete, which replaced both, keeps this design: it serves the same
+Nothing here duplicates what the server does. The store began beside the
+previous server, whose music model was an afterthought on a video server (play
+counts that moved at playback *start*, albums with no play statistics), and the
+Aoide sidecar plugin synced it. Melete, which replaced both, keeps this design: it serves the same
 routes and stores the same op log, so the clients did not change shape.
 
-The field is still called `jellyfin_id` (`jellyfinId` in the app's tables)
-everywhere below, because the name is part of the wire format every device and
-Melete share. It holds a Melete track id now; entries written before Melete hold
-Jellyfin's hex ids.
+The track id is `track_id` below (`trackId` in the app's tables). It holds a
+Melete track id; entries written before Melete hold the previous server's hex ids.
+Payloads still carry it, and a playlist's source, under their older names until a
+Melete release rewrites the stored payloads: the app pushes those names and reads
+either, and `LegacyWireKeys` in CurationKit is the one place that names them.
 
 ## Principles
 
@@ -45,7 +46,7 @@ playlist still lists ten songs, and none of them resolve.
 
 So every reference is stored **twice**:
 
-- `jellyfin_id` — the fast path, used for every normal lookup.
+- `track_id` — the fast path, used for every normal lookup.
 - `content_key` — a fingerprint that survives a rescan, used to relink when the id
   stops resolving.
 
@@ -57,7 +58,7 @@ content_key = sha256(lower(trim(artist)) | lower(trim(album)) | lower(trim(title
 precedence over `content_key` when present — it is a real identifier rather than a
 heuristic.
 
-Relinking runs when a lookup by `jellyfin_id` misses: search by `musicbrainz_id`,
+Relinking runs when a lookup by `track_id` misses: search by `musicbrainz_id`,
 then by `content_key`, and rewrite the stored id on a hit. A track that matches
 neither is marked unresolved rather than deleted — the file may simply be offline,
 and destroying a playlist entry because a drive was unmounted is unrecoverable.
@@ -80,7 +81,7 @@ Keeping it out of the sync payload is what keeps a full history sync small.
 
 ```sql
 CREATE TABLE tracks (
-  jellyfin_id     TEXT PRIMARY KEY,
+  track_id        TEXT PRIMARY KEY,
   content_key     TEXT NOT NULL,
   musicbrainz_id  TEXT,
   title           TEXT NOT NULL,
@@ -119,7 +120,7 @@ CREATE TABLE playlists (
 CREATE TABLE playlist_items (
   id            TEXT PRIMARY KEY,
   playlist_id   TEXT NOT NULL,
-  jellyfin_id   TEXT,                -- null while pending
+  track_id      TEXT,                -- null while pending
   content_key   TEXT,                -- null while pending
   pending       TEXT,                -- JSON, see below; null for a track
   position      TEXT NOT NULL,       -- fractional index
@@ -131,7 +132,7 @@ CREATE INDEX idx_items_playlist ON playlist_items(playlist_id, position);
 ```
 
 **An item holds a track or a song not in the library yet.** A pending item has no
-`jellyfinId` or `contentKey` in its payload; in their place is `pending`:
+`trackId` or `contentKey` in its payload; in their place is `pending`:
 `{"requestId", "title", "artist", "album", "durationMs", "why"}`, every field
 written and null when unknown. `requestId` is the song request that will bring it;
 null when nothing could be asked for, and `why` then says why. When the song
@@ -174,20 +175,20 @@ becoming a private silo.
 ```sql
 CREATE TABLE likes (
   id            TEXT PRIMARY KEY,
-  jellyfin_id   TEXT NOT NULL,
+  track_id      TEXT NOT NULL,
   content_key   TEXT NOT NULL,
   liked         INTEGER NOT NULL,
   updated_at    INTEGER NOT NULL,
   deleted       INTEGER NOT NULL DEFAULT 0,
   origin_device TEXT NOT NULL
 );
-CREATE UNIQUE INDEX idx_likes_item ON likes(jellyfin_id);
+CREATE UNIQUE INDEX idx_likes_item ON likes(track_id);
 ```
 
 ### `album_likes`
 
 An album's like: the same row and merge as a song's, naming the album by
-`album_id` in place of `jellyfin_id`, with the content key `artist|album`.
+`album_id` in place of `track_id`, with the content key `artist|album`.
 Its own entity rather than a kind of song like, so a build that predates it sets
 the row aside (quarantine) instead of reading it as a song's. Liking an album
 likes none of its songs. The app writes these through Melete
@@ -215,7 +216,7 @@ there is no such thing as a conflicting append.
 ```sql
 CREATE TABLE play_events (
   id            TEXT PRIMARY KEY,
-  jellyfin_id   TEXT NOT NULL,
+  track_id      TEXT NOT NULL,
   content_key   TEXT NOT NULL,
   started_at    INTEGER NOT NULL,
   ended_at      INTEGER,
@@ -225,7 +226,7 @@ CREATE TABLE play_events (
   source        TEXT,                -- album | playlist | shuffle | search | siri | carplay
   origin_device TEXT NOT NULL
 );
-CREATE INDEX idx_events_track ON play_events(jellyfin_id);
+CREATE INDEX idx_events_track ON play_events(track_id);
 CREATE INDEX idx_events_time ON play_events(started_at);
 ```
 
@@ -446,9 +447,9 @@ library before it finished syncing, most of which it will never show.
 ## Playlists on the server
 
 Melete has no playlists of its own to keep in step: `/api/v1/playlists` reads
-Aoide's playlists straight out of the log. On Jellyfin the sidecar exported them,
-one way only, as native Jellyfin playlists, so an edit could never come back round
-as an inbound change; with one writer that problem is gone.
+Aoide's playlists straight out of the log. On the previous server the sidecar
+exported them, one way only, as that server's own playlists, so an edit could
+never come back round as an inbound change; with one writer that problem is gone.
 
 ## Phasing
 

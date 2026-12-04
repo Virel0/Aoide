@@ -10,7 +10,7 @@ struct TrackFlagsTests {
     private func cache(_ store: CurationStore, _ ids: [String]) throws {
         try store.writeLocal { db in
             for id in ids {
-                try TrackRef(jellyfinId: id, contentKey: "key-\(id)", title: id, artist: "a", album: "b", lastSeenAt: 0).insert(db)
+                try TrackRef(trackId: id, contentKey: "key-\(id)", title: id, artist: "a", album: "b", lastSeenAt: 0).insert(db)
             }
         }
     }
@@ -77,7 +77,7 @@ struct TrackFlagsTests {
         try store.setDontCount(true, on: "a", contentKey: "key-a", now: 1)
         try store.setNotInterested(true, on: "zz", contentKey: "key-zz", now: 2)
         let listed = try store.flaggedTracks()
-        #expect(listed.map(\.flags.jellyfinId) == ["zz", "a"])
+        #expect(listed.map(\.flags.trackId) == ["zz", "a"])
         #expect(listed[1].track?.title == "a")
         #expect(listed[0].track == nil)
     }

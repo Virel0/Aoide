@@ -27,7 +27,7 @@ struct SyncMergeTests {
             try Wire.pulled(.playlist, makePlaylist(id: "theirs", updatedAt: 9_000, device: "mac"), entityId: "theirs", seq: 1),
             try Wire.pulled(
                 .playlistItem,
-                PlaylistItem(id: "item-1", playlistId: mine.id, jellyfinId: "t1", contentKey: "k1",
+                PlaylistItem(id: "item-1", playlistId: mine.id, trackId: "t1", contentKey: "k1",
                              position: "V", updatedAt: 9_000, originDevice: "mac"),
                 entityId: "item-1",
                 seq: 2
@@ -40,13 +40,13 @@ struct SyncMergeTests {
             ),
             try Wire.pulled(
                 .like,
-                Like(id: "like-1", jellyfinId: "t1", contentKey: "k1", liked: true, updatedAt: 9_000, originDevice: "mac"),
+                Like(id: "like-1", trackId: "t1", contentKey: "k1", liked: true, updatedAt: 9_000, originDevice: "mac"),
                 entityId: "like-1",
                 seq: 4
             ),
             try Wire.pulled(
                 .playEvent,
-                PlayEvent(id: "e1", jellyfinId: "t1", contentKey: "k1", startedAt: 9_000, originDevice: "mac"),
+                PlayEvent(id: "e1", trackId: "t1", contentKey: "k1", startedAt: 9_000, originDevice: "mac"),
                 entityId: "e1",
                 seq: 5
             ),
@@ -273,7 +273,7 @@ struct SyncMergeTests {
         let store = try store()
         let op = try Wire.pulled(
             .playlistItem,
-            PlaylistItem(id: "item-1", playlistId: "nobody", jellyfinId: "t1", contentKey: "k1",
+            PlaylistItem(id: "item-1", playlistId: "nobody", trackId: "t1", contentKey: "k1",
                          position: "V", updatedAt: 1_000, originDevice: "mac"),
             entityId: "item-1", seq: 1
         )
@@ -291,14 +291,14 @@ struct SyncMergeTests {
         let list = try store.createPlaylist(name: "Host")
         let op = try Wire.pulled(
             .playlistItem,
-            PlaylistItem(id: "item-1", playlistId: list.id, jellyfinId: "t1", contentKey: "k1",
+            PlaylistItem(id: "item-1", playlistId: list.id, trackId: "t1", contentKey: "k1",
                          position: "V", updatedAt: 1_000, originDevice: "mac"),
             entityId: "item-1", seq: 1
         )
         let report = try store.applyOne(op)
         #expect(report.applied == 1)
         #expect(report.orphanedItems == 0)
-        #expect(try store.items(in: list.id).map(\.jellyfinId) == ["t1"])
+        #expect(try store.items(in: list.id).map(\.trackId) == ["t1"])
     }
 
     // MARK: - Likes
@@ -310,13 +310,13 @@ struct SyncMergeTests {
     func duplicateLikes() throws {
         let store = try store()
         try store.record(
-            Like(id: "like-local", jellyfinId: "t1", contentKey: "k1", liked: true, updatedAt: 0, originDevice: ""),
+            Like(id: "like-local", trackId: "t1", contentKey: "k1", liked: true, updatedAt: 0, originDevice: ""),
             at: 1_000
         )
 
         let op = try Wire.pulled(
             .like,
-            Like(id: "like-remote", jellyfinId: "t1", contentKey: "k1", liked: false, updatedAt: 5_000, originDevice: "mac"),
+            Like(id: "like-remote", trackId: "t1", contentKey: "k1", liked: false, updatedAt: 5_000, originDevice: "mac"),
             entityId: "like-remote", seq: 1
         )
         let report = try store.applyOne(op)
@@ -334,13 +334,13 @@ struct SyncMergeTests {
     func duplicateLikeLoses() throws {
         let store = try store()
         try store.record(
-            Like(id: "like-local", jellyfinId: "t1", contentKey: "k1", liked: true, updatedAt: 0, originDevice: ""),
+            Like(id: "like-local", trackId: "t1", contentKey: "k1", liked: true, updatedAt: 0, originDevice: ""),
             at: 9_000
         )
 
         let op = try Wire.pulled(
             .like,
-            Like(id: "like-remote", jellyfinId: "t1", contentKey: "k1", liked: false, updatedAt: 1_000, originDevice: "mac"),
+            Like(id: "like-remote", trackId: "t1", contentKey: "k1", liked: false, updatedAt: 1_000, originDevice: "mac"),
             entityId: "like-remote", seq: 1
         )
         #expect(try store.applyOne(op).ignoredStale == 1)
@@ -352,7 +352,7 @@ struct SyncMergeTests {
     @Test("a play event is inserted once and never again")
     func playEventInsertIfAbsent() throws {
         let store = try store()
-        let event = PlayEvent(id: "e1", jellyfinId: "t1", contentKey: "k1", startedAt: 5_000,
+        let event = PlayEvent(id: "e1", trackId: "t1", contentKey: "k1", startedAt: 5_000,
                               msPlayed: 1_000, originDevice: "mac")
         let op = try Wire.pulled(.playEvent, event, entityId: "e1", seq: 1)
 
@@ -371,7 +371,7 @@ struct SyncMergeTests {
     @Test("a finished play replaces the bare start it was opened with")
     func playEventAmendment() throws {
         let store = try store()
-        let started = PlayEvent(id: "e1", jellyfinId: "t1", contentKey: "k1",
+        let started = PlayEvent(id: "e1", trackId: "t1", contentKey: "k1",
                                 startedAt: 5_000, originDevice: "mac")
         try store.applyOne(try Wire.pulled(.playEvent, started, entityId: "e1", seq: 1))
 
@@ -394,7 +394,7 @@ struct SyncMergeTests {
     @Test("a play event never becomes less finished than it already is")
     func playEventAmendmentDirection() throws {
         let store = try store()
-        let started = PlayEvent(id: "e1", jellyfinId: "t1", contentKey: "k1",
+        let started = PlayEvent(id: "e1", trackId: "t1", contentKey: "k1",
                                 startedAt: 5_000, originDevice: "mac")
         var finished = started
         finished.endedAt = 250_000
@@ -413,7 +413,7 @@ struct SyncMergeTests {
     /// conflict — it decides which copy is more complete. Equal is not more.
     @Test("outcome ordering is by when the listen ended")
     func playEventOutcomeOrdering() {
-        let started = PlayEvent(id: "e1", jellyfinId: "t1", contentKey: "k1",
+        let started = PlayEvent(id: "e1", trackId: "t1", contentKey: "k1",
                                 startedAt: 5_000, originDevice: "mac")
         var finished = started
         finished.endedAt = 250_000
@@ -432,7 +432,7 @@ struct SyncMergeTests {
     @Test("a delete aimed at history is quarantined rather than obeyed")
     func playEventDelete() throws {
         let store = try store()
-        let event = PlayEvent(id: "e1", jellyfinId: "t1", contentKey: "k1", startedAt: 5_000, originDevice: "mac")
+        let event = PlayEvent(id: "e1", trackId: "t1", contentKey: "k1", startedAt: 5_000, originDevice: "mac")
         let op = try Wire.pulled(.playEvent, event, entityId: "e1", operation: .delete, seq: 1)
 
         #expect(try store.applyOne(op).quarantinedInbound == 1)
@@ -705,7 +705,7 @@ struct SyncMergeTests {
     @Test("a skewed play event is counted but not rewritten")
     func playEventSkew() throws {
         let store = try store()
-        let event = PlayEvent(id: "e1", jellyfinId: "t1", contentKey: "k1",
+        let event = PlayEvent(id: "e1", trackId: "t1", contentKey: "k1",
                               startedAt: 4_000_000_000_000, originDevice: "mac")
         let op = try Wire.pulled(.playEvent, event, entityId: "e1",
                                  createdAt: 4_000_000_000_000, seq: 1, receivedAt: 500_000)

@@ -9,7 +9,7 @@ import GRDB
 // MARK: - Aggregate shapes
 
 public struct TrackStats: Hashable, Sendable {
-    public let jellyfinId: String
+    public let trackId: String
     public let playCount: Int
     public let skipCount: Int
     public let totalMsPlayed: Int64
@@ -26,7 +26,7 @@ public struct TrackStats: Hashable, Sendable {
     public let lastStartedAt: Millis?
 
     public init(
-        jellyfinId: String,
+        trackId: String,
         playCount: Int,
         skipCount: Int,
         totalMsPlayed: Int64,
@@ -34,7 +34,7 @@ public struct TrackStats: Hashable, Sendable {
         lastPlayedAt: Millis?,
         lastStartedAt: Millis?
     ) {
-        self.jellyfinId = jellyfinId
+        self.trackId = trackId
         self.playCount = playCount
         self.skipCount = skipCount
         self.totalMsPlayed = totalMsPlayed
@@ -46,9 +46,9 @@ public struct TrackStats: Hashable, Sendable {
     /// A track nothing is known about. Returned rather than `nil` so callers render
     /// "0 plays" instead of branching on absence — never played and never seen are
     /// the same thing to every screen that shows this.
-    public static func empty(jellyfinId: String) -> TrackStats {
+    public static func empty(trackId: String) -> TrackStats {
         TrackStats(
-            jellyfinId: jellyfinId,
+            trackId: trackId,
             playCount: 0,
             skipCount: 0,
             totalMsPlayed: 0,
@@ -66,7 +66,7 @@ public struct TrackStats: Hashable, Sendable {
     public var hasHistory: Bool { lastStartedAt != nil }
 }
 
-public typealias TrackPlays = (jellyfinId: String, playCount: Int)
+public typealias TrackPlays = (trackId: String, playCount: Int)
 public typealias ArtistPlays = (artist: String, playCount: Int)
 /// Carries the artist because an album title is not a key: two records called
 /// "Greatest Hits" are two records.
@@ -105,14 +105,14 @@ public extension CurationStore {
     /// fills in how it went.
     @discardableResult
     func beginPlay(
-        jellyfinId: String,
+        trackId: String,
         contentKey: String,
         source: PlaySource = .unknown,
         activity: Activity? = nil,
         at now: Millis = Date().millis
     ) throws -> PlayEvent {
         try append(PlayEvent(
-            jellyfinId: jellyfinId,
+            trackId: trackId,
             contentKey: contentKey,
             startedAt: now,
             msPlayed: 0,
@@ -129,12 +129,12 @@ public extension CurationStore {
     ///
     /// The reason the tag exists: "the tracks I finish while gaming" is a
     /// question no music server can answer and this one can.
-    func finishCounts(byActivity jellyfinIds: [String]) throws -> [Activity: FinishCounts] {
-        guard !jellyfinIds.isEmpty else { return [:] }
+    func finishCounts(byActivity trackIds: [String]) throws -> [Activity: FinishCounts] {
+        guard !trackIds.isEmpty else { return [:] }
         let rows: [(String, FinishCounts)] = try read { db in
             var found: [(String, FinishCounts)] = []
-            for chunk in stride(from: 0, to: jellyfinIds.count, by: HistorySQL.maxParameters) {
-                let ids = Array(jellyfinIds[chunk..<min(chunk + HistorySQL.maxParameters, jellyfinIds.count)])
+            for chunk in stride(from: 0, to: trackIds.count, by: HistorySQL.maxParameters) {
+                let ids = Array(trackIds[chunk..<min(chunk + HistorySQL.maxParameters, trackIds.count)])
                 let fetched = try Row.fetchAll(db, sql: """
                     SELECT activity,
                            COUNT(*) AS starts,
@@ -143,7 +143,7 @@ public extension CurationStore {
                     WHERE endedAt IS NOT NULL
                       AND (completed = 1 OR skipped = 1)
                       AND activity IS NOT NULL
-                      AND jellyfinId IN (\(Self.placeholders(ids.count)))
+                      AND trackId IN (\(Self.placeholders(ids.count)))
                     GROUP BY activity
                     """, arguments: StatementArguments(ids))
                 for row in fetched {
@@ -246,7 +246,7 @@ public extension CurationStore {
     /// a crash could leave the event open.
     @discardableResult
     func recordPlay(
-        jellyfinId: String,
+        trackId: String,
         contentKey: String,
         startedAt: Millis,
         msPlayed: Int,
@@ -260,7 +260,7 @@ public extension CurationStore {
             completed: completed
         )
         return try append(PlayEvent(
-            jellyfinId: jellyfinId,
+            trackId: trackId,
             contentKey: contentKey,
             startedAt: startedAt,
             endedAt: startedAt + Millis(max(0, msPlayed)),
@@ -285,7 +285,7 @@ enum HistorySQL {
     /// Every aggregate below reads the track cache through this one alias, so
     /// `PlayDefinition`'s fragments always have a `t` to take the duration from.
     static let eventsWithTrack = """
-        FROM playEvent e LEFT JOIN track t ON t.jellyfinId = e.jellyfinId
+        FROM playEvent e LEFT JOIN track t ON t.trackId = e.trackId
         """
 
     /// Qualifies as a play, against `eventsWithTrack`'s aliases.
@@ -318,28 +318,28 @@ enum HistorySQL {
 public extension CurationStore {
     /// Counts only events that qualify as plays — unlike a server play count, which
     /// counts anything that started.
-    func playCount(jellyfinId: String) throws -> Int {
-        try stats(jellyfinId: jellyfinId).playCount
+    func playCount(trackId: String) throws -> Int {
+        try stats(trackId: trackId).playCount
     }
 
     /// Deliberately the batched query with one id, so a count shown on a row and the
     /// stats sheet behind it cannot disagree.
-    func stats(jellyfinId: String) throws -> TrackStats {
-        try stats(jellyfinIds: [jellyfinId])[jellyfinId] ?? .empty(jellyfinId: jellyfinId)
+    func stats(trackId: String) throws -> TrackStats {
+        try stats(trackIds: [trackId])[trackId] ?? .empty(trackId: trackId)
     }
 
     /// Stats for many tracks in one query.
     ///
     /// Every requested id comes back, zeroed if it has no history. That is what makes
     /// the per-row form unnecessary: a list view has no reason to fall back to
-    /// `stats(jellyfinId:)` for its misses, which is how one query per row happens by
+    /// `stats(trackId:)` for its misses, which is how one query per row happens by
     /// accident.
-    func stats(jellyfinIds: [String]) throws -> [String: TrackStats] {
-        guard !jellyfinIds.isEmpty else { return [:] }
+    func stats(trackIds: [String]) throws -> [String: TrackStats] {
+        guard !trackIds.isEmpty else { return [:] }
         return try read { db in
             var found: [String: TrackStats] = [:]
-            for chunk in stride(from: 0, to: jellyfinIds.count, by: HistorySQL.maxParameters) {
-                let ids = Array(jellyfinIds[chunk..<min(chunk + HistorySQL.maxParameters, jellyfinIds.count)])
+            for chunk in stride(from: 0, to: trackIds.count, by: HistorySQL.maxParameters) {
+                let ids = Array(trackIds[chunk..<min(chunk + HistorySQL.maxParameters, trackIds.count)])
                 // `firstPlayedAt`/`lastPlayedAt` bracket the *qualifying plays* only, and
                 // `lastStartedAt` brackets everything. They are separate columns because
                 // they answer different questions that look identical until they
@@ -349,7 +349,7 @@ public extension CurationStore {
                 // so a rule for "not played in six months" and the date on the track's
                 // detail sheet cannot contradict each other over a two-second skip.
                 let sql = """
-                    SELECT e.jellyfinId AS jellyfinId,
+                    SELECT e.trackId AS trackId,
                            SUM(CASE WHEN \(HistorySQL.qualifiesAsPlay) THEN 1 ELSE 0 END) AS playCount,
                            SUM(CASE WHEN \(HistorySQL.qualifiesAsSkip) THEN 1 ELSE 0 END) AS skipCount,
                            COALESCE(SUM(e.msPlayed), 0) AS totalMsPlayed,
@@ -357,12 +357,12 @@ public extension CurationStore {
                            MAX(CASE WHEN \(HistorySQL.qualifiesAsPlay) THEN e.startedAt END) AS lastPlayedAt,
                            MAX(e.startedAt) AS lastStartedAt
                     \(HistorySQL.eventsWithTrack)
-                    WHERE e.jellyfinId IN (\(Self.placeholders(ids.count)))
-                    GROUP BY e.jellyfinId
+                    WHERE e.trackId IN (\(Self.placeholders(ids.count)))
+                    GROUP BY e.trackId
                     """
                 let rows = try Row.fetchAll(db, sql: sql, arguments: StatementArguments(ids))
                 for row in rows {
-                    let id: String = row["jellyfinId"]
+                    let id: String = row["trackId"]
                     let playCount: Int = row["playCount"]
                     let skipCount: Int = row["skipCount"]
                     let totalMsPlayed: Int64 = row["totalMsPlayed"]
@@ -370,7 +370,7 @@ public extension CurationStore {
                     let lastPlayedAt: Millis? = row["lastPlayedAt"]
                     let lastStartedAt: Millis? = row["lastStartedAt"]
                     found[id] = TrackStats(
-                        jellyfinId: id,
+                        trackId: id,
                         playCount: playCount,
                         skipCount: skipCount,
                         totalMsPlayed: totalMsPlayed,
@@ -381,7 +381,7 @@ public extension CurationStore {
                 }
             }
             var result: [String: TrackStats] = [:]
-            for id in jellyfinIds { result[id] = found[id] ?? .empty(jellyfinId: id) }
+            for id in trackIds { result[id] = found[id] ?? .empty(trackId: id) }
             return result
         }
     }
@@ -390,8 +390,8 @@ public extension CurationStore {
     /// enough evidence to say. The denominator counts plays and skips only: the
     /// "neither" band is neither, and folding it in would dilute a genuine skip
     /// habit into nothing.
-    func skipRate(jellyfinId: String) throws -> Double? {
-        let stats = try stats(jellyfinId: jellyfinId)
+    func skipRate(trackId: String) throws -> Double? {
+        let stats = try stats(trackId: trackId)
         let decided = stats.playCount + stats.skipCount
         guard decided >= PlayClassifier.minimumSkipSample else { return nil }
         return Double(stats.skipCount) / Double(decided)
@@ -425,9 +425,9 @@ public extension CurationStore {
     func recentlyPlayed(limit: Int = 50) throws -> [String] {
         try read { db in
             try String.fetchAll(db, sql: """
-                SELECT e.jellyfinId
+                SELECT e.trackId
                 FROM playEvent e
-                GROUP BY e.jellyfinId
+                GROUP BY e.trackId
                 ORDER BY MAX(e.startedAt) DESC
                 LIMIT ?
                 """, arguments: [limit])
@@ -443,7 +443,7 @@ public extension CurationStore {
         try read { db in
             let headline = try Row.fetchOne(db, sql: """
                 SELECT COUNT(*) AS totalPlays,
-                       COUNT(DISTINCT e.jellyfinId) AS distinctTracks,
+                       COUNT(DISTINCT e.trackId) AS distinctTracks,
                        COUNT(DISTINCT t.artist) AS distinctArtists,
                        COUNT(DISTINCT \(HistorySQL.albumKey)) AS distinctAlbums
                 \(HistorySQL.eventsWithTrack)
@@ -504,17 +504,17 @@ public extension CurationStore {
 
     private static func topTracks(_ db: Database, from: Millis, to: Millis, limit: Int) throws -> [TrackPlays] {
         try Row.fetchAll(db, sql: """
-            SELECT e.jellyfinId AS jellyfinId, COUNT(*) AS playCount
+            SELECT e.trackId AS trackId, COUNT(*) AS playCount
             \(HistorySQL.eventsWithTrack)
             WHERE e.startedAt >= ? AND e.startedAt < ? AND \(HistorySQL.qualifiesAsPlay)
-            GROUP BY e.jellyfinId
-            ORDER BY playCount DESC, e.jellyfinId
+            GROUP BY e.trackId
+            ORDER BY playCount DESC, e.trackId
             LIMIT ?
             """, arguments: [from, to, limit])
             .map { row in
-                let id: String = row["jellyfinId"]
+                let id: String = row["trackId"]
                 let playCount: Int = row["playCount"]
-                return (jellyfinId: id, playCount: playCount)
+                return (trackId: id, playCount: playCount)
             }
     }
 
@@ -524,7 +524,7 @@ public extension CurationStore {
     private static func topArtists(_ db: Database, from: Millis, to: Millis, limit: Int) throws -> [ArtistPlays] {
         try Row.fetchAll(db, sql: """
             SELECT t.artist AS artist, COUNT(*) AS playCount
-            FROM playEvent e JOIN track t ON t.jellyfinId = e.jellyfinId
+            FROM playEvent e JOIN track t ON t.trackId = e.trackId
             WHERE e.startedAt >= ? AND e.startedAt < ? AND \(HistorySQL.qualifiesAsPlay)
             GROUP BY t.artist
             ORDER BY playCount DESC, t.artist
@@ -542,7 +542,7 @@ public extension CurationStore {
             SELECT t.album AS album,
                    COALESCE(t.albumArtist, t.artist) AS artist,
                    COUNT(*) AS playCount
-            FROM playEvent e JOIN track t ON t.jellyfinId = e.jellyfinId
+            FROM playEvent e JOIN track t ON t.trackId = e.trackId
             WHERE e.startedAt >= ? AND e.startedAt < ? AND \(HistorySQL.qualifiesAsPlay)
             GROUP BY \(HistorySQL.albumKey)
             ORDER BY playCount DESC, t.album
@@ -561,7 +561,7 @@ public extension CurationStore {
             SELECT COUNT(*)
             \(HistorySQL.eventsWithTrack)
             WHERE e.startedAt >= ? AND e.startedAt < ?
-              AND t.jellyfinId IS NULL
+              AND t.trackId IS NULL
               AND \(HistorySQL.qualifiesAsPlay)
             """, arguments: [from, to]) ?? 0
     }
@@ -617,22 +617,22 @@ public extension CurationStore {
     /// Every requested id gets a weight, including ids with no history at all —
     /// a track missing from the returned dictionary is a track the shuffle can never
     /// pick, which is the same bug as a weight of zero wearing a different hat.
-    func playWeights(jellyfinIds: [String]) throws -> [String: Double] {
-        guard !jellyfinIds.isEmpty else { return [:] }
-        let stats = try stats(jellyfinIds: jellyfinIds)
+    func playWeights(trackIds: [String]) throws -> [String: Double] {
+        guard !trackIds.isEmpty else { return [:] }
+        let stats = try stats(trackIds: trackIds)
 
         let likes = try read { db -> [String: Bool] in
             var found: [String: Bool] = [:]
-            for chunk in stride(from: 0, to: jellyfinIds.count, by: HistorySQL.maxParameters) {
-                let ids = Array(jellyfinIds[chunk..<min(chunk + HistorySQL.maxParameters, jellyfinIds.count)])
+            for chunk in stride(from: 0, to: trackIds.count, by: HistorySQL.maxParameters) {
+                let ids = Array(trackIds[chunk..<min(chunk + HistorySQL.maxParameters, trackIds.count)])
                 // The table has to be quoted: `like` is a SQL operator, and an
                 // unquoted one here is a syntax error rather than a missing table.
                 let rows = try Row.fetchAll(db, sql: """
-                    SELECT jellyfinId, liked FROM "like"
-                    WHERE deleted = 0 AND jellyfinId IN (\(Self.placeholders(ids.count)))
+                    SELECT trackId, liked FROM "like"
+                    WHERE deleted = 0 AND trackId IN (\(Self.placeholders(ids.count)))
                     """, arguments: StatementArguments(ids))
                 for row in rows {
-                    let id: String = row["jellyfinId"]
+                    let id: String = row["trackId"]
                     let liked: Bool = row["liked"]
                     found[id] = liked
                 }
@@ -641,8 +641,8 @@ public extension CurationStore {
         }
 
         var weights: [String: Double] = [:]
-        for id in jellyfinIds {
-            let stat = stats[id] ?? .empty(jellyfinId: id)
+        for id in trackIds {
+            let stat = stats[id] ?? .empty(trackId: id)
             weights[id] = PlayWeighting.weight(
                 plays: stat.playCount,
                 skips: stat.skipCount,

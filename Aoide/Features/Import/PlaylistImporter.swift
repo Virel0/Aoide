@@ -161,7 +161,7 @@ final class PlaylistImporter {
         // The sidecar names ids; the rows to show and save are fetched by id, a
         // hundred at a time, which is one request per hundred hits rather than
         // several per track.
-        let ids = answers.compactMap { $0?.jellyfinId }
+        let ids = answers.compactMap { $0?.trackId }
         var byId: [String: MusicItem] = [:]
         for start in stride(from: 0, to: ids.count, by: 100) {
             let slice = Array(ids[start..<min(start + 100, ids.count)])
@@ -169,7 +169,7 @@ final class PlaylistImporter {
             for item in items { byId[item.id] = item }
         }
         return zip(tracks, answers).map { track, answer in
-            Match(track: track, song: answer.flatMap { byId[$0.jellyfinId] })
+            Match(track: track, song: answer.flatMap { byId[$0.trackId] })
         }
     }
 

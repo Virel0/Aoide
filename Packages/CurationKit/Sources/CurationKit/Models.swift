@@ -26,9 +26,8 @@ public protocol Syncable {
 public struct TrackRef: Codable, FetchableRecord, PersistableRecord, Hashable, Sendable {
     public static let databaseTableName = "track"
 
-    /// The server's track id. Named for Jellyfin, the server Aoide started on: the
-    /// name is part of the sync format every device and Melete share, so it stays.
-    public var jellyfinId: String
+    /// The server's track id.
+    public var trackId: String
     public var contentKey: String
     public var musicbrainzId: String?
     public var title: String
@@ -45,7 +44,7 @@ public struct TrackRef: Codable, FetchableRecord, PersistableRecord, Hashable, S
     public var lastSeenAt: Millis
 
     public init(
-        jellyfinId: String,
+        trackId: String,
         contentKey: String,
         musicbrainzId: String? = nil,
         title: String,
@@ -58,7 +57,7 @@ public struct TrackRef: Codable, FetchableRecord, PersistableRecord, Hashable, S
         genres: [String] = [],
         lastSeenAt: Millis
     ) {
-        self.jellyfinId = jellyfinId
+        self.trackId = trackId
         self.contentKey = contentKey
         self.musicbrainzId = musicbrainzId
         self.title = title
@@ -148,9 +147,9 @@ public struct Playlist: Codable, FetchableRecord, PersistableRecord, Syncable, F
     public var originDevice: String
     /// When each field last changed. `nil` on rows written before per-field merging.
     public var fieldUpdatedAt: FieldStamps?
-    /// The Jellyfin playlist this was copied from, in playlists made before Melete.
-    /// Nothing writes it now.
-    public var sourceJellyfinId: String?
+    /// The playlist on the previous server this was copied from, in playlists made
+    /// before Melete. Nothing writes it now.
+    public var sourcePlaylistId: String?
     /// An album whose cover stands in for this playlist's. `nil` means one is
     /// drawn from the playlist's own albums instead.
     public var artworkItemId: String?
@@ -171,7 +170,7 @@ public struct Playlist: Codable, FetchableRecord, PersistableRecord, Syncable, F
         deleted: Bool = false,
         originDevice: String,
         fieldUpdatedAt: FieldStamps? = nil,
-        sourceJellyfinId: String? = nil,
+        sourcePlaylistId: String? = nil,
         artworkItemId: String? = nil,
         imageHash: String? = nil,
         imageMime: String? = nil
@@ -187,7 +186,7 @@ public struct Playlist: Codable, FetchableRecord, PersistableRecord, Syncable, F
         self.deleted = deleted
         self.originDevice = originDevice
         self.fieldUpdatedAt = fieldUpdatedAt
-        self.sourceJellyfinId = sourceJellyfinId
+        self.sourcePlaylistId = sourcePlaylistId
         self.artworkItemId = artworkItemId
         self.imageHash = imageHash
         self.imageMime = imageMime
@@ -200,8 +199,8 @@ public struct PlaylistItem: Codable, FetchableRecord, PersistableRecord, Syncabl
     public var id: String
     public var playlistId: String
     /// The track, or `nil` while the entry is a ``PendingSong`` waiting to arrive.
-    public var jellyfinId: String?
-    /// The track's fingerprint; `nil` exactly when `jellyfinId` is.
+    public var trackId: String?
+    /// The track's fingerprint; `nil` exactly when `trackId` is.
     public var contentKey: String?
     /// A song not in the library yet. Melete writes the same item again with a track
     /// once it arrives, so nothing here ever turns one into the other.
@@ -213,12 +212,12 @@ public struct PlaylistItem: Codable, FetchableRecord, PersistableRecord, Syncabl
     public var originDevice: String
 
     /// Whether this entry waits for its song rather than naming a track.
-    public var isPending: Bool { jellyfinId == nil }
+    public var isPending: Bool { trackId == nil }
 
     public init(
         id: String = UUID().uuidString,
         playlistId: String,
-        jellyfinId: String,
+        trackId: String,
         contentKey: String,
         position: String,
         updatedAt: Millis,
@@ -227,7 +226,7 @@ public struct PlaylistItem: Codable, FetchableRecord, PersistableRecord, Syncabl
     ) {
         self.id = id
         self.playlistId = playlistId
-        self.jellyfinId = jellyfinId
+        self.trackId = trackId
         self.contentKey = contentKey
         self.position = position
         self.updatedAt = updatedAt
@@ -236,7 +235,7 @@ public struct PlaylistItem: Codable, FetchableRecord, PersistableRecord, Syncabl
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, playlistId, jellyfinId, contentKey, pending, position, updatedAt, deleted, originDevice
+        case id, playlistId, trackId, contentKey, pending, position, updatedAt, deleted, originDevice
     }
 
     /// A track's id and fingerprint are required unless the entry is pending: an
@@ -247,10 +246,10 @@ public struct PlaylistItem: Codable, FetchableRecord, PersistableRecord, Syncabl
         playlistId = try container.decode(String.self, forKey: .playlistId)
         pending = try container.decodeIfPresent(PendingSong.self, forKey: .pending)
         if pending == nil {
-            jellyfinId = try container.decode(String.self, forKey: .jellyfinId)
+            trackId = try container.decode(String.self, forKey: .trackId)
             contentKey = try container.decode(String.self, forKey: .contentKey)
         } else {
-            jellyfinId = try container.decodeIfPresent(String.self, forKey: .jellyfinId)
+            trackId = try container.decodeIfPresent(String.self, forKey: .trackId)
             contentKey = try container.decodeIfPresent(String.self, forKey: .contentKey)
         }
         position = try container.decode(String.self, forKey: .position)
@@ -264,7 +263,7 @@ public struct Like: Codable, FetchableRecord, PersistableRecord, Syncable, Hasha
     public static let databaseTableName = "like"
 
     public var id: String
-    public var jellyfinId: String
+    public var trackId: String
     public var contentKey: String
     public var liked: Bool
     public var updatedAt: Millis
@@ -273,7 +272,7 @@ public struct Like: Codable, FetchableRecord, PersistableRecord, Syncable, Hasha
 
     public init(
         id: String = UUID().uuidString,
-        jellyfinId: String,
+        trackId: String,
         contentKey: String,
         liked: Bool,
         updatedAt: Millis,
@@ -281,7 +280,7 @@ public struct Like: Codable, FetchableRecord, PersistableRecord, Syncable, Hasha
         originDevice: String
     ) {
         self.id = id
-        self.jellyfinId = jellyfinId
+        self.trackId = trackId
         self.contentKey = contentKey
         self.liked = liked
         self.updatedAt = updatedAt
@@ -291,7 +290,7 @@ public struct Like: Codable, FetchableRecord, PersistableRecord, Syncable, Hasha
 }
 
 /// A listener's like of an album. The same row and the same whole-row merge as a
-/// track's ``Like``, naming the album by `albumId` in place of `jellyfinId`: a record
+/// track's ``Like``, naming the album by `albumId` in place of `trackId`: a record
 /// of its own, so a build that predates it sets one aside rather than reading it as a
 /// track's. Liking an album likes none of its tracks.
 public struct AlbumLike: Codable, FetchableRecord, PersistableRecord, Syncable, Hashable, Sendable {
@@ -333,12 +332,12 @@ public struct AlbumLike: Codable, FetchableRecord, PersistableRecord, Syncable, 
 /// Its own row rather than fields on `Like`, because a like set on one device and
 /// a flag set on another at the same moment must both survive — `Like` merges
 /// whole-row, and this merges per field, like a playlist. One row per track; the
-/// unique index on `jellyfinId` is what the merge dedupes on.
+/// unique index on `trackId` is what the merge dedupes on.
 public struct TrackFlags: Codable, FetchableRecord, PersistableRecord, Syncable, FieldStamped, Hashable, Sendable {
     public static let databaseTableName = "trackFlags"
 
     public var id: String
-    public var jellyfinId: String
+    public var trackId: String
     public var contentKey: String
     /// Excluded from mixes, stations, smart-playlist results and shuffle. Still
     /// playable, still in ordinary playlists.
@@ -354,7 +353,7 @@ public struct TrackFlags: Codable, FetchableRecord, PersistableRecord, Syncable,
 
     public init(
         id: String = UUID().uuidString,
-        jellyfinId: String,
+        trackId: String,
         contentKey: String,
         notInterested: Bool = false,
         dontCount: Bool = false,
@@ -364,7 +363,7 @@ public struct TrackFlags: Codable, FetchableRecord, PersistableRecord, Syncable,
         fieldUpdatedAt: FieldStamps? = nil
     ) {
         self.id = id
-        self.jellyfinId = jellyfinId
+        self.trackId = trackId
         self.contentKey = contentKey
         self.notInterested = notInterested
         self.dontCount = dontCount
@@ -390,7 +389,7 @@ public struct PlayEvent: Codable, FetchableRecord, PersistableRecord, Hashable, 
     public static let databaseTableName = "playEvent"
 
     public var id: String
-    public var jellyfinId: String
+    public var trackId: String
     public var contentKey: String
     public var startedAt: Millis
     public var endedAt: Millis?
@@ -405,7 +404,7 @@ public struct PlayEvent: Codable, FetchableRecord, PersistableRecord, Hashable, 
 
     public init(
         id: String = UUID().uuidString,
-        jellyfinId: String,
+        trackId: String,
         contentKey: String,
         startedAt: Millis,
         endedAt: Millis? = nil,
@@ -417,7 +416,7 @@ public struct PlayEvent: Codable, FetchableRecord, PersistableRecord, Hashable, 
         originDevice: String
     ) {
         self.id = id
-        self.jellyfinId = jellyfinId
+        self.trackId = trackId
         self.contentKey = contentKey
         self.startedAt = startedAt
         self.endedAt = endedAt

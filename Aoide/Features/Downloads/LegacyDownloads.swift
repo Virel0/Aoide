@@ -4,12 +4,12 @@ import os
 
 /// Downloads from before Aoide moved to Melete, brought across.
 ///
-/// Each file is named after its track's Jellyfin id, and the list that names them
-/// was written in Jellyfin's item format, which today's build can't read: the
-/// files were on the phone and the Downloads screen was empty. Melete's own
-/// matching (`/aoide/match`, the rules playlist import uses) finds each song by
-/// the old list's title, artists, album and length; a match is renamed to its
-/// Melete id and listed again, so nothing is downloaded twice.
+/// Each file is named after its track's id on the previous server, and the list
+/// that names them was written in that server's item format, which today's build
+/// can't read: the files were on the phone and the Downloads screen was empty.
+/// Melete's own matching (`/aoide/match`, the rules playlist import uses) finds
+/// each song by the old list's title, artists, album and length; a match is
+/// renamed to its Melete id and listed again, so nothing is downloaded twice.
 ///
 /// Converted downloads carry no tags of their own, so a file the old list doesn't
 /// name can't be matched; it is counted in ``unmatched`` for the Downloads screen
@@ -20,19 +20,20 @@ import os
 final class LegacyDownloads {
     static let shared = LegacyDownloads()
 
-    /// Old downloads Melete has no song for, by their Jellyfin ids.
+    /// Old downloads Melete has no song for, by their ids on the previous server.
     private(set) var unmatched: [String] = []
 
     @ObservationIgnored private let log = Logger(subsystem: AppIdentity.bundle, category: "downloads")
 
-    /// A track as the Jellyfin builds saved it. Only what matching needs.
+    /// A track as the builds for the previous server saved it. Only what matching
+    /// needs.
     private struct OldTrack: Decodable {
         let id: String
         let name: String
         let album: String?
         let albumArtist: String?
         let artists: [String]?
-        /// Jellyfin's 100-nanosecond ticks.
+        /// The previous server's 100-nanosecond ticks.
         let runTimeTicks: Int64?
 
         var row: ImportedTrack {
@@ -62,7 +63,7 @@ final class LegacyDownloads {
             do {
                 let answers = try await client.match(named.map(\.row))
                 for (track, answer) in zip(named, answers) {
-                    if let answer { newIds[track.id] = answer.jellyfinId }
+                    if let answer { newIds[track.id] = answer.trackId }
                 }
             } catch {
                 // Asked again at the next sign-in; the files stay as they are.
@@ -91,8 +92,8 @@ final class LegacyDownloads {
         try? FileManager.default.removeItem(at: DownloadIndex.legacyURL)
     }
 
-    /// The old list by Jellyfin id: set aside by `DownloadIndex`, or still where it
-    /// was if this build hasn't opened it yet.
+    /// The old list by the previous server's id: set aside by `DownloadIndex`, or
+    /// still where it was if this build hasn't opened it yet.
     private static func oldList() -> [String: OldTrack] {
         let current = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("downloaded-tracks.json")

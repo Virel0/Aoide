@@ -2,8 +2,9 @@
 
 > **Since 2026-10-30** Aoide runs on [Melete](https://github.com/Virel0/Melete),
 > which serves the sidecar's `/aoide/*` routes at the same paths, signed in with
-> Melete's tokens. Where this says Jellyfin ids, read Melete track ids. The
-> brief is kept as written.
+> Melete's tokens. Track ids are Melete's, and the server the brief was
+> written for is called the previous server; the brief is otherwise kept as
+> written.
 
 *Proposed 2026-09-04 from the client side. Agreed the same day: the sidecar accepts `track_flags` as of 1.9.0.0 and advertises `acceptedEntities` in `/aoide/sync/status`. Both clients hold `track_flags` ops locally — neither pushed nor quarantined — until that list names the entity, so either deployment order is safe.*
 
@@ -32,7 +33,7 @@ one merges **per field** with `fieldUpdatedAt`, exactly like `playlists`.
 ```json
 {
   "id": "…",                       // one row per track per user; uuid minted by the first writer
-  "jellyfinId": "…",
+  "trackId": "…",
   "contentKey": "…",               // so a relink after a rescan finds it, like everything else
   "notInterested": false,
   "dontCount": false,
@@ -44,7 +45,7 @@ one merges **per field** with `fieldUpdatedAt`, exactly like `playlists`.
 ```
 
 Ops travel through `POST /aoide/sync/push` / `GET /aoide/sync/pull` as today,
-with `entity: "track_flags"`. Deduplication is by `(user, jellyfinId)` on
+with `entity: "track_flags"`. Deduplication is by `(user, trackId)` on
 `applyRemote`, the same way `likes` dedupe on their unique index.
 
 ## Questions for the server side
@@ -52,7 +53,7 @@ with `entity: "track_flags"`. Deduplication is by `(user, jellyfinId)` on
 1. Does the sidecar pass an op with an entity name it has not seen through the
    log untouched, or does it reject it? If it rejects, `track_flags` needs
    adding server-side before the clients can push one.
-2. Export: nothing. Jellyfin has no concept of these; they never reach it.
+2. Export: nothing. The previous server has no concept of these; they never reach it.
 3. Retention: same as `likes` (kept).
 
 ## Client work, once agreed

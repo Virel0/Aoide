@@ -10,4 +10,4 @@ AOIDE_BUNDLE_ID = com.example.aoide
 
 // Optional. The address the sign-in screen offers on a fresh install, so a
 // handful of people on one server needn't type it. Leave it out to ask.
-AOIDE_DEFAULT_SERVER = https:/$()/jellyfin.example.com
+AOIDE_DEFAULT_SERVER = https:/$()/music.example.com

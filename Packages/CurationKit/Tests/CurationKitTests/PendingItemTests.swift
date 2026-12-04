@@ -28,7 +28,7 @@ struct PendingItemTests {
         .object([
             "id": .string(id), "playlistId": .string("list-1"), "position": .string("V"),
             "updatedAt": .int(updatedAt), "originDevice": .string("melete"), "deleted": .bool(false),
-            "jellyfinId": .string("2"), "contentKey": .string("the quiet hours|night|paper lanterns|383"),
+            "trackId": .string("2"), "contentKey": .string("the quiet hours|night|paper lanterns|383"),
         ])
     }
 
@@ -44,7 +44,7 @@ struct PendingItemTests {
                                 updatedAt: 2_000, originDevice: "phone")
         let fields = try #require(try Wire.payload(item).objectValue)
 
-        #expect(fields["jellyfinId"] == nil)
+        #expect(fields[LegacyWireKeys.trackId] == nil)
         #expect(fields["contentKey"] == nil)
         let pending = try #require(fields["pending"]?.objectValue)
         #expect(Set(pending.keys) == ["requestId", "title", "artist", "album", "durationMs", "why"])
@@ -55,12 +55,12 @@ struct PendingItemTests {
 
     @Test("a track's item encodes as it always did, with no pending")
     func encodesTrack() throws {
-        let item = PlaylistItem(id: "item-1", playlistId: "list-1", jellyfinId: "2", contentKey: "k",
+        let item = PlaylistItem(id: "item-1", playlistId: "list-1", trackId: "2", contentKey: "k",
                                 position: "V", updatedAt: 2_000, originDevice: "phone")
         let fields = try #require(try Wire.payload(item).objectValue)
 
         #expect(Set(fields.keys) == [
-            "id", "playlistId", "jellyfinId", "contentKey", "position", "updatedAt", "deleted", "originDevice",
+            "id", "playlistId", LegacyWireKeys.trackId, "contentKey", "position", "updatedAt", "deleted", "originDevice",
         ])
     }
 
@@ -69,12 +69,12 @@ struct PendingItemTests {
         let decoder = JSONDecoder()
         let waiting = try decoder.decode(PlaylistItem.self, from: JSONEncoder().encode(waitingPayload()))
         #expect(waiting.isPending)
-        #expect(waiting.jellyfinId == nil)
+        #expect(waiting.trackId == nil)
         #expect(waiting.pending == song)
 
         let track = try decoder.decode(PlaylistItem.self, from: JSONEncoder().encode(trackPayload(updatedAt: 3_000)))
         #expect(!track.isPending)
-        #expect(track.jellyfinId == "2")
+        #expect(track.trackId == "2")
         #expect(track.pending == nil)
     }
 
@@ -116,7 +116,7 @@ struct PendingItemTests {
         let item = try #require(try stored(store))
         #expect(!item.isPending)
         #expect(item.pending == nil)
-        #expect(item.jellyfinId == "2")
+        #expect(item.trackId == "2")
         #expect(item.position == "V")
         #expect(try store.quarantineCount() == 0)
     }
@@ -138,7 +138,7 @@ struct PendingItemTests {
     func addPendingSong() throws {
         let store = try store()
         let list = try store.createPlaylist(name: "Wish List", now: 1_000)
-        try store.addTracks([TrackLink(jellyfinId: "1", contentKey: "k1")], to: list.id, now: 1_000)
+        try store.addTracks([TrackLink(trackId: "1", contentKey: "k1")], to: list.id, now: 1_000)
         let added = try store.addPendingSong(song, to: list.id, now: 2_000)
 
         let items = try store.items(in: list.id)
@@ -148,7 +148,7 @@ struct PendingItemTests {
         let op = try #require(try store.pendingOps().last)
         #expect(op.entityId == added.id)
         let fields = try #require(try JSONDecoder().decode(JSONValue.self, from: Data(op.payload.utf8)).objectValue)
-        #expect(fields["jellyfinId"] == nil)
+        #expect(fields[LegacyWireKeys.trackId] == nil)
         #expect(fields["pending"]?.objectValue?["requestId"] == .int(12))
         #expect(try store.itemCount(in: list.id) == 2)
     }
@@ -159,7 +159,7 @@ struct PendingItemTests {
         let list = try store.createPlaylist(name: "Wish List", now: 1_000)
         try store.addPendingSong(song, to: list.id, now: 1_000)
         try store.writeLocal { db in
-            try TrackRef(jellyfinId: "9", contentKey: "k9", title: "t", artist: "a", album: "b", lastSeenAt: 0).insert(db)
+            try TrackRef(trackId: "9", contentKey: "k9", title: "t", artist: "a", album: "b", lastSeenAt: 0).insert(db)
         }
         let opsBefore = try store.pendingOps().count
 
@@ -176,15 +176,15 @@ struct PendingItemTests {
         let queue = try DatabaseQueue()
         try Schema.migrator.migrate(queue, upTo: "v10")
         try queue.write { db in
+            // By position: at v10 the track column still has its old name.
             try db.execute(sql: """
-                INSERT INTO playlistItem (id, playlistId, jellyfinId, contentKey, position, updatedAt, deleted, originDevice)
-                VALUES ('old', 'list-1', '7', 'k7', 'V', 1000, 0, 'phone')
+                INSERT INTO playlistItem VALUES ('old', 'list-1', '7', 'k7', 'V', 1000, 0, 'phone')
                 """)
         }
         try Schema.migrator.migrate(queue)
 
         let item = try #require(try queue.read { try PlaylistItem.fetchOne($0, key: "old") })
-        #expect(item.jellyfinId == "7")
+        #expect(item.trackId == "7")
         #expect(item.contentKey == "k7")
         #expect(item.pending == nil)
         try queue.write { db in
@@ -226,7 +226,7 @@ struct PendingItemTests {
         }
 
         try store.replayQuarantinedPendingItems(now: 3_000)
-        #expect(try stored(store)?.jellyfinId == "2")
+        #expect(try stored(store)?.trackId == "2")
         #expect(try store.quarantineCount() == 0)
     }
 

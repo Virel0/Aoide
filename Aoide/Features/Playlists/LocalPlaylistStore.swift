@@ -19,7 +19,7 @@ struct PlaylistTrack: Identifiable {
     /// `nil` for a smart playlist — there is no stored row to remove or reorder.
     let itemId: String?
     /// `nil` for a song waiting to arrive.
-    let jellyfinId: String?
+    let trackId: String?
     /// What can actually be played. `nil` when neither the server nor the downloads
     /// folder could produce it.
     let item: MusicItem?
@@ -105,7 +105,7 @@ struct PlaylistContents {
 private struct PlaylistEntry: Sendable {
     let rowId: String
     let itemId: String?
-    let jellyfinId: String?
+    let trackId: String?
     let isUnresolved: Bool
     var pending: PendingSong?
 }
@@ -375,7 +375,7 @@ final class LocalPlaylistStore {
         // survived being played anyway.
         let total = entries.count
         let resolved = Array(entries.prefix(Self.maxResolvedTracks))
-        let ids = resolved.compactMap(\.jellyfinId)
+        let ids = resolved.compactMap(\.trackId)
 
         // 2. The server, for everything a row needs that the store doesn't keep — the
         //    artwork and the stream URL above all.
@@ -394,8 +394,8 @@ final class LocalPlaylistStore {
         // 4. The local cache and the play history, in one hop.
         let local = await run("read your listening history") { store in
             LocalDetail(
-                cached: try store.cachedTracks(jellyfinIds: ids),
-                stats: try store.stats(jellyfinIds: ids)
+                cached: try store.cachedTracks(trackIds: ids),
+                stats: try store.stats(trackIds: ids)
             )
         }
 
@@ -415,14 +415,14 @@ final class LocalPlaylistStore {
         return try await Task.detached {
             if list.isSmart {
                 return try store.resolve(playlist: list).map {
-                    PlaylistEntry(rowId: $0, itemId: nil, jellyfinId: $0, isUnresolved: false)
+                    PlaylistEntry(rowId: $0, itemId: nil, trackId: $0, isUnresolved: false)
                 }
             }
             return try store.items(in: list.id).map {
                 PlaylistEntry(
                     rowId: $0.id,
                     itemId: $0.id,
-                    jellyfinId: $0.linkedJellyfinId,
+                    trackId: $0.linkedTrackId,
                     isUnresolved: $0.isUnresolved,
                     pending: $0.pending
                 )
@@ -455,9 +455,9 @@ final class LocalPlaylistStore {
         var rows: [PlaylistTrack] = []
         rows.reserveCapacity(entries.count)
         for entry in entries {
-            guard let id = entry.jellyfinId else {
+            guard let id = entry.trackId else {
                 rows.append(PlaylistTrack(
-                    id: entry.rowId, itemId: entry.itemId, jellyfinId: nil, item: nil, cached: nil,
+                    id: entry.rowId, itemId: entry.itemId, trackId: nil, item: nil, cached: nil,
                     isUnresolved: false, playCount: 0,
                     pending: entry.pending, waiting: entry.pending.map { WaitingSongs.standing(of: $0, in: requests) }
                 ))
@@ -466,7 +466,7 @@ final class LocalPlaylistStore {
             rows.append(PlaylistTrack(
                 id: entry.rowId,
                 itemId: entry.itemId,
-                jellyfinId: id,
+                trackId: id,
                 item: server[id] ?? downloaded[id],
                 cached: local?.cached[id],
                 isUnresolved: entry.isUnresolved,
@@ -661,7 +661,7 @@ final class LocalPlaylistStore {
         do {
             return try await Task.detached {
                 let ids = try store.evaluate(rules)
-                let cached = try store.cachedTracks(jellyfinIds: Array(ids.prefix(6)))
+                let cached = try store.cachedTracks(trackIds: Array(ids.prefix(6)))
                 return SmartPreview(
                     count: ids.count,
                     titles: ids.prefix(6).map { cached[$0]?.title ?? "—" }

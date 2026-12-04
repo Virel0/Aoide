@@ -2,8 +2,9 @@
 
 > **Since 2026-10-30** Aoide runs on [Melete](https://github.com/Virel0/Melete),
 > which serves the sidecar's `/aoide/*` routes at the same paths, signed in with
-> Melete's tokens. Where this says Jellyfin ids, read Melete track ids. The
-> brief is kept as written.
+> Melete's tokens. Track ids are Melete's, and the server the brief was
+> written for is called the previous server; the brief is otherwise kept as
+> written.
 
 *Proposed 2026-09-04 from the client side. Built and shipped on iOS for downloaded
 files; this asks the sidecar to provide the same for streamed tracks, so the
@@ -41,15 +42,15 @@ on top.
 ## Endpoint
 
 ```
-GET /aoide/sound-bounds?ids=<jellyfinId>,<jellyfinId>,…     (≤ 200 ids)
+GET /aoide/sound-bounds?ids=<trackId>,<trackId>,…     (≤ 200 ids)
 Authorization: MediaBrowser Token="…"                        (the user's, as everywhere)
 
 200 {
   "bounds": {
-    "<jellyfinId>": { "soundStartMs": 1940, "soundEndMs": 312200 },
-    "<jellyfinId>": null            // measured: nothing to trim
+    "<trackId>": { "soundStartMs": 1940, "soundEndMs": 312200 },
+    "<trackId>": null            // measured: nothing to trim
   },
-  "pending": ["<jellyfinId>"]       // not measured yet; ask again later
+  "pending": ["<trackId>"]       // not measured yet; ask again later
 }
 ```
 
