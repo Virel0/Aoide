@@ -4,19 +4,23 @@ import Testing
 
 @Suite("Choosing between the usual and the away address")
 struct AwayAddressTests {
-    /// A client whose usual address is `home` and away address is the tunnel's
-    /// on `port`, with a chooser for it.
-    private func setUp(home: String, port: Int) -> (MeleteClient, AddressChooser, usual: URL, away: URL) {
-        let usual = URL(string: "http://\(home)")!
-        let away = URL(string: "http://10.73.0.1:\(port)")!
+    /// The usual address, at `home`.
+    private func usualAddress(_ home: String) -> URL { URL(string: "http://\(home)")! }
+
+    /// The away address: the tunnel's, on `port`.
+    private func awayAddress(_ port: Int) -> URL { URL(string: "http://10.73.0.1:\(port)")! }
+
+    /// A client with those two addresses, and a chooser for it.
+    private func setUp(usual: URL, away: URL) -> (MeleteClient, AddressChooser) {
         let client = TwoAddresses.client(usual: usual)
         client.route.setAwayAddress(away)
-        return (client, AddressChooser(client: client), usual, away)
+        return (client, AddressChooser(client: client))
     }
 
     @Test("the usual address answering keeps it, and the away one isn't asked")
     func usualAnswers() async {
-        let (client, chooser, usual, away) = setUp(home: "answers.example", port: 8101)
+        let usual = usualAddress("answers.example"), away = awayAddress(8101)
+        let (client, chooser) = setUp(usual: usual, away: away)
         TwoAddresses.set(usual, .status(200))
         TwoAddresses.set(away, .status(200))
         #expect(await chooser.check() == .usual)
@@ -26,7 +30,8 @@ struct AwayAddressTests {
 
     @Test("the usual address unreachable moves every request to the away address")
     func usualUnreachable() async throws {
-        let (client, chooser, usual, away) = setUp(home: "unreachable.example", port: 8102)
+        let usual = usualAddress("unreachable.example"), away = awayAddress(8102)
+        let (client, chooser) = setUp(usual: usual, away: away)
         TwoAddresses.set(usual, .unreachable)
         TwoAddresses.set(away, .status(200))
         #expect(await chooser.check() == .away)
@@ -43,7 +48,8 @@ struct AwayAddressTests {
 
     @Test("an HTTP error at the usual address is an answer: it stays")
     func httpErrorStays() async {
-        let (client, chooser, usual, away) = setUp(home: "error.example", port: 8103)
+        let usual = usualAddress("error.example"), away = awayAddress(8103)
+        let (client, chooser) = setUp(usual: usual, away: away)
         TwoAddresses.set(usual, .status(503))
         TwoAddresses.set(away, .status(200))
         #expect(await chooser.check() == .usual)
@@ -55,7 +61,8 @@ struct AwayAddressTests {
 
     @Test("a network change looks at the usual address again and moves back")
     func networkChangeMovesBack() async {
-        let (client, chooser, usual, away) = setUp(home: "back.example", port: 8104)
+        let usual = usualAddress("back.example"), away = awayAddress(8104)
+        let (client, chooser) = setUp(usual: usual, away: away)
         TwoAddresses.set(usual, .unreachable)
         TwoAddresses.set(away, .status(200))
         #expect(await chooser.check() == .away)
@@ -91,7 +98,8 @@ struct AwayAddressTests {
 
     @Test("a request that can't reach Melete starts a look")
     func failedRequestLooks() async throws {
-        let (client, chooser, usual, away) = setUp(home: "fails.example", port: 8105)
+        let usual = usualAddress("fails.example"), away = awayAddress(8105)
+        let (client, chooser) = setUp(usual: usual, away: away)
         chooser.watchFailures()
         defer { chooser.stop() }
         TwoAddresses.set(usual, .unreachable)
@@ -105,7 +113,8 @@ struct AwayAddressTests {
 
     @Test("neither answering stays on the usual address")
     func neitherAnswers() async {
-        let (client, chooser, usual, away) = setUp(home: "neither.example", port: 8106)
+        let usual = usualAddress("neither.example"), away = awayAddress(8106)
+        let (client, chooser) = setUp(usual: usual, away: away)
         TwoAddresses.set(usual, .unreachable)
         TwoAddresses.set(away, .unreachable)
         #expect(await chooser.check() == .usual)
