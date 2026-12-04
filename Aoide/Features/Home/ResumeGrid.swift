@@ -113,7 +113,7 @@ struct ResumeGrid: View {
     private func kindLabel(_ kind: RecentContext.Kind) -> String {
         switch kind {
         case .album: "Album"
-        case .jellyfinPlaylist, .localPlaylist: "Playlist"
+        case .localPlaylist: "Playlist"
         case .station: "Station"
         case .song: "Song"
         }
@@ -122,7 +122,7 @@ struct ResumeGrid: View {
     private func symbol(for kind: RecentContext.Kind) -> String {
         switch kind {
         case .album: "square.stack"
-        case .jellyfinPlaylist, .localPlaylist: "music.note.list"
+        case .localPlaylist: "music.note.list"
         case .station: "dot.radiowaves.left.and.right"
         case .song: "music.note"
         }
@@ -149,12 +149,11 @@ struct ResumeGrid: View {
         }
     }
 
-    /// Whether a tile's songs can be put in the queue: a station is endless and
-    /// a Jellyfin playlist is gone.
+    /// Whether a tile's songs can be put in the queue: a station is endless.
     private func queueable(_ context: RecentContext) -> Bool {
         switch context.kind {
         case .album, .localPlaylist, .song: true
-        case .jellyfinPlaylist, .station: false
+        case .station: false
         }
     }
 
@@ -172,7 +171,7 @@ struct ResumeGrid: View {
         case .localPlaylist:
             guard let playlist = playlists.playlists.first(where: { $0.id == context.id }) else { return }
             (songs, source) = (await playlists.contents(of: playlist).playbackOrder, playlist.isSmart ? .smart : .playlist)
-        case .jellyfinPlaylist, .station:
+        case .station:
             return
         }
         if next { store.playNext(songs, from: source) } else { store.addToQueue(songs, from: source) }
@@ -185,10 +184,6 @@ struct ResumeGrid: View {
         case .album:
             guard let tracks = try? await store.tracks(inAlbum: context.id) else { return }
             store.play(tracks, from: .album, repeatsWhole: true)
-        case .jellyfinPlaylist:
-            // A playlist on the Jellyfin server Melete replaced: nothing to play.
-            recents.forget(context)
-            return
         case .localPlaylist:
             guard let playlist = playlists.playlists.first(where: { $0.id == context.id }) else {
                 recents.forget(context)

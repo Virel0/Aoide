@@ -3,22 +3,22 @@ import GRDB
 
 public extension CurationStore {
     /// The flags on a track, or nil when nothing has been said about it.
-    func flags(for jellyfinId: String) throws -> TrackFlags? {
+    func flags(for trackId: String) throws -> TrackFlags? {
         try read { db in
-            try TrackFlags.filter(Column("jellyfinId") == jellyfinId && Column("deleted") == false).fetchOne(db)
+            try TrackFlags.filter(Column("trackId") == trackId && Column("deleted") == false).fetchOne(db)
         }
     }
 
     /// Which of these tracks are marked not interested.
-    func notInterested(among jellyfinIds: [String]) throws -> Set<String> {
-        guard !jellyfinIds.isEmpty else { return [] }
+    func notInterested(among trackIds: [String]) throws -> Set<String> {
+        guard !trackIds.isEmpty else { return [] }
         return try read { db in
             var found: Set<String> = []
-            for chunk in stride(from: 0, to: jellyfinIds.count, by: HistorySQL.maxParameters) {
-                let ids = Array(jellyfinIds[chunk..<min(chunk + HistorySQL.maxParameters, jellyfinIds.count)])
+            for chunk in stride(from: 0, to: trackIds.count, by: HistorySQL.maxParameters) {
+                let ids = Array(trackIds[chunk..<min(chunk + HistorySQL.maxParameters, trackIds.count)])
                 let rows = try String.fetchAll(db, sql: """
-                    SELECT jellyfinId FROM trackFlags
-                    WHERE deleted = 0 AND notInterested = 1 AND jellyfinId IN (\(Self.placeholders(ids.count)))
+                    SELECT trackId FROM trackFlags
+                    WHERE deleted = 0 AND notInterested = 1 AND trackId IN (\(Self.placeholders(ids.count)))
                     """, arguments: StatementArguments(ids))
                 found.formUnion(rows)
             }
@@ -35,7 +35,7 @@ public extension CurationStore {
                 .order(Column("updatedAt").desc)
                 .fetchAll(db)
             return try rows.map { row in
-                (row, try TrackRef.filter(Column("jellyfinId") == row.jellyfinId).fetchOne(db))
+                (row, try TrackRef.filter(Column("trackId") == row.trackId).fetchOne(db))
             }
         }
     }
@@ -46,13 +46,13 @@ public extension CurationStore {
     func setFlag(
         _ keyPath: WritableKeyPath<TrackFlags, Bool>,
         to value: Bool,
-        on jellyfinId: String,
+        on trackId: String,
         contentKey: String,
         now: Millis = Date().millis
     ) throws -> TrackFlags? {
         var row = try read { db in
-            try TrackFlags.filter(Column("jellyfinId") == jellyfinId).fetchOne(db)
-        } ?? TrackFlags(jellyfinId: jellyfinId, contentKey: contentKey, updatedAt: now, originDevice: deviceId)
+            try TrackFlags.filter(Column("trackId") == trackId).fetchOne(db)
+        } ?? TrackFlags(trackId: trackId, contentKey: contentKey, updatedAt: now, originDevice: deviceId)
         // A deleted row coming back keeps its id, so the other devices see one row
         // change rather than a delete and a stranger.
         row.deleted = false
@@ -63,11 +63,11 @@ public extension CurationStore {
         return try record(row, at: now)
     }
 
-    func setNotInterested(_ value: Bool, on jellyfinId: String, contentKey: String, now: Millis = Date().millis) throws {
-        try setFlag(\.notInterested, to: value, on: jellyfinId, contentKey: contentKey, now: now)
+    func setNotInterested(_ value: Bool, on trackId: String, contentKey: String, now: Millis = Date().millis) throws {
+        try setFlag(\.notInterested, to: value, on: trackId, contentKey: contentKey, now: now)
     }
 
-    func setDontCount(_ value: Bool, on jellyfinId: String, contentKey: String, now: Millis = Date().millis) throws {
-        try setFlag(\.dontCount, to: value, on: jellyfinId, contentKey: contentKey, now: now)
+    func setDontCount(_ value: Bool, on trackId: String, contentKey: String, now: Millis = Date().millis) throws {
+        try setFlag(\.dontCount, to: value, on: trackId, contentKey: contentKey, now: now)
     }
 }

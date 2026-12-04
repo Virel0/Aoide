@@ -122,8 +122,9 @@ struct DownloadedView: View {
         // A collection whose every file has since been removed one by one is not
         // worth remembering; pruned here so the record cannot come back as an
         // empty row after the next download.
-        // Files still under their Jellyfin ids count as here: `LegacyDownloads`
-        // may not have brought them across yet, and their albums go with them.
+        // Files still under the previous server's ids count as here:
+        // `LegacyDownloads` may not have brought them across yet, and their albums
+        // go with them.
         .task { index.prune(keeping: presentIds.union(downloads.legacyIds)) }
     }
 
@@ -348,9 +349,9 @@ final class DownloadIndex {
             .appendingPathComponent("downloaded-collections.json")
     }()
 
-    /// The list as the Jellyfin builds wrote it, set aside when it can't be read as
-    /// today's, for `LegacyDownloads` to bring across. Left in place, the next
-    /// download would have written over it.
+    /// The list as the builds for the previous server wrote it, set aside when it
+    /// can't be read as today's, for `LegacyDownloads` to bring across. Left in
+    /// place, the next download would have written over it.
     static let legacyURL: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("downloaded-tracks-jellyfin.json")
 

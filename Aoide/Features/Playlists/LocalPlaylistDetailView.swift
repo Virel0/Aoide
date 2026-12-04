@@ -144,7 +144,7 @@ struct LocalPlaylistDetailView: View {
             artworkURL: track.item.flatMap {
                 library.artworkURL(for: $0, width: Design.ArtworkWidth.thumbnail)
             },
-            isCurrent: track.jellyfinId != nil && engine.currentTrack?.id == track.jellyfinId
+            isCurrent: track.trackId != nil && engine.currentTrack?.id == track.trackId
         )
         .contentShape(.rect)
         .onTapGesture { play(from: track) }

@@ -49,7 +49,7 @@ struct PlayDefinitionTests {
                 let id = caseId(duration, played)
                 try store.writeLocal { db in
                     try TrackRef(
-                        jellyfinId: id, contentKey: id, title: id,
+                        trackId: id, contentKey: id, title: id,
                         artist: "A", album: "A", durationMs: duration, lastSeenAt: now
                     ).insert(db)
                 }
@@ -57,14 +57,14 @@ struct PlayDefinitionTests {
                     // Through the player's path: `PlayClassifier` runs and stamps
                     // `completed` and `skipped` onto the row.
                     try store.recordPlay(
-                        jellyfinId: id, contentKey: id, startedAt: now - 1_000,
+                        trackId: id, contentKey: id, startedAt: now - 1_000,
                         msPlayed: played, trackDurationMs: duration
                     )
                 } else {
                     // The path a sync or an import takes: a finished event carrying
                     // neither verdict, which both queries must judge from its numbers.
                     try store.append(PlayEvent(
-                        jellyfinId: id, contentKey: id, startedAt: now - 1_000,
+                        trackId: id, contentKey: id, startedAt: now - 1_000,
                         endedAt: now, msPlayed: played, originDevice: "other"
                     ))
                 }
@@ -89,7 +89,7 @@ struct PlayDefinitionTests {
         for duration in durations {
             for played in listens { ids.append(caseId(duration, played)) }
         }
-        return Set(try store.stats(jellyfinIds: ids).values.filter { pick($0) == count }.map(\.jellyfinId))
+        return Set(try store.stats(trackIds: ids).values.filter { pick($0) == count }.map(\.trackId))
     }
 
     @Test("the play count beside a track and the play count a smart rule reads are the same number", arguments: [true, false])
@@ -119,7 +119,7 @@ struct PlayDefinitionTests {
             for played in listens {
                 let id = caseId(duration, played)
                 let expected = PlayClassifier.classify(msPlayed: played, trackDurationMs: duration)
-                let actual = try store.stats(jellyfinId: id)
+                let actual = try store.stats(trackId: id)
                 #expect(
                     actual.playCount == (expected.countsAsPlay ? 1 : 0),
                     "play: duration \(String(describing: duration)), played \(played)"
@@ -141,7 +141,7 @@ struct PlayDefinitionTests {
         var neither = 0
         for duration in durations {
             for played in listens {
-                let stats = try store.stats(jellyfinId: caseId(duration, played))
+                let stats = try store.stats(trackId: caseId(duration, played))
                 #expect(stats.playCount + stats.skipCount <= 1)
                 if stats.playCount + stats.skipCount == 0 { neither += 1 }
             }
@@ -158,20 +158,20 @@ struct PlayDefinitionTests {
         let day: Millis = 86_400_000
         try store.writeLocal { db in
             try TrackRef(
-                jellyfinId: "t1", contentKey: "k1", title: "T",
+                trackId: "t1", contentKey: "k1", title: "T",
                 artist: "A", album: "A", durationMs: 200_000, lastSeenAt: now
             ).insert(db)
         }
         try store.recordPlay(
-            jellyfinId: "t1", contentKey: "k1", startedAt: now - 200 * day,
+            trackId: "t1", contentKey: "k1", startedAt: now - 200 * day,
             msPlayed: 200_000, trackDurationMs: 200_000
         )
         try store.recordPlay(
-            jellyfinId: "t1", contentKey: "k1", startedAt: now - day,
+            trackId: "t1", contentKey: "k1", startedAt: now - day,
             msPlayed: 3_000, trackDurationMs: 200_000
         )
 
-        let stats = try store.stats(jellyfinId: "t1")
+        let stats = try store.stats(trackId: "t1")
         #expect(stats.playCount == 1)
         #expect(stats.skipCount == 1)
         #expect(stats.lastPlayedAt == now - 200 * day)

@@ -20,7 +20,7 @@ struct TasteFlagsView: View {
             } else {
                 ForEach(taste.flagged, id: \.flags.id) { entry in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(entry.track?.title ?? entry.flags.jellyfinId)
+                        Text(entry.track?.title ?? entry.flags.trackId)
                             .lineLimit(1)
                         Text(detail(entry))
                             .font(.caption)

@@ -63,9 +63,9 @@ public extension CurationStore {
             return try items(in: source.id).compactMap(MergeEntry.init)
         }
         let ids = try resolve(playlist: source, asOf: now)
-        let cached = try cachedTracks(jellyfinIds: ids)
+        let cached = try cachedTracks(trackIds: ids)
         return ids.compactMap { id in
-            cached[id].map { MergeEntry.track(id: $0.jellyfinId, contentKey: $0.contentKey) }
+            cached[id].map { MergeEntry.track(id: $0.trackId, contentKey: $0.contentKey) }
         }
     }
 }
@@ -76,7 +76,7 @@ private enum MergeEntry {
     case waiting(PendingSong)
 
     init?(_ item: PlaylistItem) {
-        if let id = item.jellyfinId, let key = item.contentKey {
+        if let id = item.trackId, let key = item.contentKey {
             self = .track(id: id, contentKey: key)
         } else if let pending = item.pending {
             self = .waiting(pending)
@@ -91,7 +91,7 @@ private enum MergeEntry {
         switch self {
         case .track(let id, let key):
             PlaylistItem(
-                playlistId: playlistId, jellyfinId: id, contentKey: key,
+                playlistId: playlistId, trackId: id, contentKey: key,
                 position: position, updatedAt: now, originDevice: device
             )
         case .waiting(let song):

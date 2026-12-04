@@ -2,8 +2,9 @@
 
 > **Since 2026-10-30** Aoide runs on [Melete](https://github.com/Virel0/Melete),
 > which serves the sidecar's `/aoide/*` routes at the same paths, signed in with
-> Melete's tokens. Where this says Jellyfin ids, read Melete track ids. The
-> brief is kept as written.
+> Melete's tokens. Track ids are Melete's, and the server the brief was
+> written for is called the previous server; the brief is otherwise kept as
+> written.
 
 *Asked of the sidecar on 2026-09-10 and **shipped in 1.13.0.0** the same day; the built contract is in the sidecar's own `client-integration.md`. From the client side.*
 
@@ -116,12 +117,12 @@ nice-to-have; the clients would use it to *prefer* a pair, never to refuse one.
 Same shape as its two siblings, so the client code is the same code:
 
 ```
-GET /aoide/beat-grid?ids=<jellyfinId>,<jellyfinId>,…            (≤ 200 ids)
+GET /aoide/beat-grid?ids=<trackId>,<trackId>,…            (≤ 200 ids)
 Authorization: MediaBrowser Token="…"
 
 200 {
   "grids": {
-    "<jellyfinId>": {
+    "<trackId>": {
       "segments": [
         { "startMs": 0, "endMs": 214000, "anchorMs": 431.2, "bpm": 128.02, "residualMs": 9.4, "beats": 456 }
       ],
@@ -132,9 +133,9 @@ Authorization: MediaBrowser Token="…"
       "key": "8A",
       "keyConfidence": 0.71
     },
-    "<jellyfinId>": null      // measured; no grid worth having
+    "<trackId>": null      // measured; no grid worth having
   },
-  "pending": ["<jellyfinId>"]
+  "pending": ["<trackId>"]
 }
 ```
 

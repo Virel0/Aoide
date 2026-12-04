@@ -334,7 +334,7 @@ struct TrackListView: View {
     private func loadFinishRate() async {
         guard let store = CurationDatabase.shared, !tracks.isEmpty else { return }
         let ids = tracks.map(\.id)
-        finishRate = try? await Task.detached { try store.finishRate(jellyfinIds: ids) }.value
+        finishRate = try? await Task.detached { try store.finishRate(trackIds: ids) }.value
     }
 
     private func load() async {

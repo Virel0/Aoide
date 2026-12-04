@@ -2,8 +2,9 @@
 
 > **Since 2026-10-30** Aoide runs on [Melete](https://github.com/Virel0/Melete),
 > which serves the sidecar's `/aoide/*` routes at the same paths, signed in with
-> Melete's tokens. Where this says Jellyfin ids, read Melete track ids. The
-> brief is kept as written.
+> Melete's tokens. Track ids are Melete's, and the server the brief was
+> written for is called the previous server; the brief is otherwise kept as
+> written.
 
 *Asked of the sidecar on 2026-10-23 from the client side. Discover Weekly,
 for a personal library: a set of songs this listener owns but has barely or
@@ -11,8 +12,8 @@ never played, chosen by their taste, the same all week.*
 
 ## Why the sidecar
 
-The phone could ask Jellyfin for unplayed songs and rank them, but it would
-only see Jellyfin's own play counts — which count a skip at four seconds as a
+The phone could ask the previous server for unplayed songs and rank them, but
+it would only see that server's own play counts — which count a skip at four seconds as a
 play — and only this device's history. The sidecar already has the whole
 library, the finished and skipped plays from every device, the taste flags,
 and the ranking Infinity uses (`/aoide/next`, docs/infinity.md). Discover is
@@ -45,7 +46,7 @@ Every audio track this user can see, **minus**:
 - anything **started three or more times** without a finish — skipped
   repeatedly is an answer, not an unheard record.
 
-Jellyfin's own `PlayCount` is not used: it counts skips.
+The previous server's own `PlayCount` is not used: it counts skips.
 
 ### The score
 

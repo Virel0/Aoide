@@ -69,7 +69,7 @@
 	<string>Aoide uses Siri so you can ask for music from your library without touching your phone.</string>
 
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Aoide needs local network access to reach your Jellyfin server at home.</string>
+	<string>Aoide needs local network access to reach your Melete server at home.</string>
 
 	<!-- iOS 11+ resolves the Home Screen icon through this top-level key. actool
 	     writes a nested copy inside CFBundleIcons but not always this one, and

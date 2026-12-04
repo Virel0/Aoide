@@ -47,13 +47,13 @@ struct SyncEngineTests {
         let store = try CurationStore.inMemory(deviceId: "phone")
         let list = try store.createPlaylist(name: "Late Night")
         try store.addTracks(
-            (0..<5).map { TrackLink(jellyfinId: "t\($0)", contentKey: "k\($0)") },
+            (0..<5).map { TrackLink(trackId: "t\($0)", contentKey: "k\($0)") },
             to: list.id
         )
         let folder = try store.createFolder(name: "Mixes")
         try store.move(playlist: list.id, toFolder: folder.id)
-        try store.record(Like(jellyfinId: "t1", contentKey: "k1", liked: true, updatedAt: 1, originDevice: "phone"))
-        try store.append(PlayEvent(jellyfinId: "t1", contentKey: "k1", startedAt: 1, originDevice: "phone"))
+        try store.record(Like(trackId: "t1", contentKey: "k1", liked: true, updatedAt: 1, originDevice: "phone"))
+        try store.append(PlayEvent(trackId: "t1", contentKey: "k1", startedAt: 1, originDevice: "phone"))
         try store.saveQueue(deviceName: "iPhone", trackIds: ["t0", "t1"], position: 0, elapsedMs: 0)
         try store.deletePlaylist(list.id)
 
@@ -321,14 +321,14 @@ struct SyncEngineTests {
 
         let list = try phone.createPlaylist(name: "Late Night")
         try phone.addTracks(
-            (0..<3).map { TrackLink(jellyfinId: "t\($0)", contentKey: "k\($0)") },
+            (0..<3).map { TrackLink(trackId: "t\($0)", contentKey: "k\($0)") },
             to: list.id
         )
         _ = try await engine(phone, server).sync()
         _ = try await engine(mac, server).sync()
 
         #expect(try mac.playlists().map(\.name) == ["Late Night"])
-        #expect(try mac.items(in: list.id).map(\.jellyfinId) == ["t0", "t1", "t2"])
+        #expect(try mac.items(in: list.id).map(\.trackId) == ["t0", "t1", "t2"])
         // And the merge produced nothing to push back.
         #expect(try mac.pendingOps().isEmpty)
     }
@@ -392,8 +392,8 @@ struct SyncEngineTests {
         _ = try await phoneEngine.sync()
         _ = try await macEngine.sync()
 
-        try phone.addTracks([TrackLink(jellyfinId: "p1", contentKey: "kp1")], to: list.id, now: 5_000)
-        try mac.addTracks([TrackLink(jellyfinId: "m1", contentKey: "km1")], to: list.id, now: 5_000)
+        try phone.addTracks([TrackLink(trackId: "p1", contentKey: "kp1")], to: list.id, now: 5_000)
+        try mac.addTracks([TrackLink(trackId: "m1", contentKey: "km1")], to: list.id, now: 5_000)
 
         _ = try await phoneEngine.sync()
         _ = try await macEngine.sync()
@@ -405,8 +405,8 @@ struct SyncEngineTests {
         // fractional indexing does not promise to settle. Losing an insert would be
         // the failure; disagreeing about which of two simultaneous ones comes first
         // is not.
-        #expect(Set(try phone.items(in: list.id).map(\.jellyfinId)) == ["p1", "m1"])
-        #expect(Set(try mac.items(in: list.id).map(\.jellyfinId)) == ["p1", "m1"])
+        #expect(Set(try phone.items(in: list.id).map(\.trackId)) == ["p1", "m1"])
+        #expect(Set(try mac.items(in: list.id).map(\.trackId)) == ["p1", "m1"])
     }
 
     /// Syncing twice with nothing new must be silent — a second run that queues work
@@ -440,7 +440,7 @@ struct SyncEngineTests {
 
         for index in 0..<4 {
             try phone.append(PlayEvent(
-                jellyfinId: "t\(index)", contentKey: "k\(index)",
+                trackId: "t\(index)", contentKey: "k\(index)",
                 startedAt: Millis(1_000 + index), msPlayed: 200_000, completed: true, originDevice: "phone"
             ))
         }

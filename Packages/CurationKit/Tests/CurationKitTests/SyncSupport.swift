@@ -8,9 +8,7 @@ enum Wire {
     /// A record encoded the way `CurationStore.record` encodes it, then parsed —
     /// the exact shape an op payload has on the wire.
     static func payload(_ value: some Encodable) throws -> JSONValue {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        return try JSONDecoder().decode(JSONValue.self, from: encoder.encode(value))
+        try JSONDecoder().decode(JSONValue.self, from: Data(CurationStore.json(value).utf8))
     }
 
     static func text(_ value: JSONValue) throws -> String {

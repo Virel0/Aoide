@@ -165,7 +165,7 @@ struct ReplayView: View {
         let computed = try? await Task.detached { try db.recap(from: from, to: Millis.max) }.value
         recap = computed
         guard let computed, !computed.topTracks.isEmpty else { topTracks = []; return }
-        let ids = computed.topTracks.map(\.jellyfinId)
+        let ids = computed.topTracks.map(\.trackId)
         let items = (try? await store.items(ids: ids)) ?? []
         let byId = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // In rank order, not the server's.

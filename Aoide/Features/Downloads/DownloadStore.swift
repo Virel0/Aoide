@@ -201,7 +201,7 @@ final class DownloadStore: NSObject {
     }
 
     /// Files this phone keeps under another server's ids: Melete's are numbers, and
-    /// anything else was downloaded from Jellyfin. See `LegacyDownloads`.
+    /// anything else was downloaded from the previous server. See `LegacyDownloads`.
     var legacyIds: [String] {
         files.keys.filter { Int64($0) == nil }.sorted()
     }
@@ -309,8 +309,8 @@ final class DownloadStore: NSObject {
         launchCheck = check
         Task(priority: .utility) {
             await check.value
-            // Files still under Jellyfin ids wait to be renamed (`LegacyDownloads`)
-            // before anything is made from them under the old name.
+            // Files still under the previous server's ids wait to be renamed
+            // (`LegacyDownloads`) before anything is made from them under the old name.
             let current = { (trackId: String) in Int64(trackId) != nil }
             for (trackId, url) in pendingFLAC where files[trackId] == url && current(trackId) {
                 convertIfFLAC(trackId, at: url)

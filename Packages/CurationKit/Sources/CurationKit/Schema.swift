@@ -308,6 +308,36 @@ enum Schema {
             try db.create(index: "idx_item_playlist", on: "playlistItem", columns: ["playlistId", "position"])
         }
 
+        migrator.registerMigration("v12") { db in
+            // The track id and a playlist's source are named for what they are, not
+            // for the server Aoide began on. A rename in place keeps every row, and
+            // SQLite carries it into the indexes and the CHECK on `playlistItem`.
+            let renamed = [("jellyfinId", "trackId"), ("sourceJellyfinId", "sourcePlaylistId")]
+            for table in ["track", "playlistItem", "like", "playEvent", "trackFlags"] {
+                try db.alter(table: table) { t in t.rename(column: "jellyfinId", to: "trackId") }
+            }
+            try db.alter(table: "playlist") { t in t.rename(column: "sourceJellyfinId", to: "sourcePlaylistId") }
+
+            // An index keeps its name through a column rename, and this one was
+            // named after the column.
+            try db.drop(index: "playEvent_on_jellyfinId")
+            try db.create(index: "playEvent_on_trackId", on: "playEvent", columns: ["trackId"])
+
+            // Per-field stamps are keyed by column name, so they move with it.
+            for table in ["playlist", "trackFlags"] {
+                for (old, new) in renamed {
+                    try db.execute(
+                        sql: """
+                            UPDATE "\(table)"
+                            SET fieldUpdatedAt = json_set(json_remove(fieldUpdatedAt, ?), ?, json_extract(fieldUpdatedAt, ?))
+                            WHERE json_extract(fieldUpdatedAt, ?) IS NOT NULL
+                            """,
+                        arguments: ["$.\(old)", "$.\(new)", "$.\(old)", "$.\(old)"]
+                    )
+                }
+            }
+        }
+
         return migrator
     }
 }

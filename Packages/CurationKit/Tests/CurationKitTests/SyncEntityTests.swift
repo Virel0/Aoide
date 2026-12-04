@@ -86,10 +86,10 @@ struct SyncEntityTests {
     func recordedOpsAreMappable() throws {
         let store = try CurationStore.inMemory(deviceId: "phone")
         let list = try store.createPlaylist(name: "Focus")
-        try store.addTracks([TrackLink(jellyfinId: "t1", contentKey: "k1")], to: list.id)
+        try store.addTracks([TrackLink(trackId: "t1", contentKey: "k1")], to: list.id)
         _ = try store.createFolder(name: "Mixes")
-        try store.record(Like(jellyfinId: "t1", contentKey: "k1", liked: true, updatedAt: 1, originDevice: "phone"))
-        try store.append(PlayEvent(jellyfinId: "t1", contentKey: "k1", startedAt: 1, originDevice: "phone"))
+        try store.record(Like(trackId: "t1", contentKey: "k1", liked: true, updatedAt: 1, originDevice: "phone"))
+        try store.append(PlayEvent(trackId: "t1", contentKey: "k1", startedAt: 1, originDevice: "phone"))
         try store.saveQueue(deviceName: "iPhone", trackIds: ["t1"], position: 0, elapsedMs: 0)
 
         let names = Set(try store.pendingOps(limit: 1_000).map(\.entity))

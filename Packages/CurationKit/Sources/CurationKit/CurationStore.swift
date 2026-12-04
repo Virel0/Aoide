@@ -211,6 +211,7 @@ public final class CurationStore: Sendable {
         // Stable key order: payloads are compared and logged, and a dictionary's
         // iteration order would make identical rows look different.
         encoder.outputFormatting = [.sortedKeys]
-        return String(decoding: try encoder.encode(value), as: UTF8.self)
+        let fields = try JSONDecoder().decode(JSONValue.self, from: encoder.encode(value))
+        return String(decoding: try encoder.encode(LegacyWireKeys.writing(fields)), as: UTF8.self)
     }
 }

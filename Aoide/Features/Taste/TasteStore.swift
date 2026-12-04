@@ -20,15 +20,15 @@ final class TasteStore {
 
     private init() {}
 
-    func flags(for jellyfinId: String) -> TrackFlags? {
-        if let cached = byTrack[jellyfinId] { return cached }
-        guard let store = CurationDatabase.shared, let found = try? store.flags(for: jellyfinId) else { return nil }
-        byTrack[jellyfinId] = found
+    func flags(for trackId: String) -> TrackFlags? {
+        if let cached = byTrack[trackId] { return cached }
+        guard let store = CurationDatabase.shared, let found = try? store.flags(for: trackId) else { return nil }
+        byTrack[trackId] = found
         return found
     }
 
-    func isNotInterested(_ jellyfinId: String) -> Bool { flags(for: jellyfinId)?.notInterested == true }
-    func isDontCount(_ jellyfinId: String) -> Bool { flags(for: jellyfinId)?.dontCount == true }
+    func isNotInterested(_ trackId: String) -> Bool { flags(for: trackId)?.notInterested == true }
+    func isDontCount(_ trackId: String) -> Bool { flags(for: trackId)?.dontCount == true }
 
     func setNotInterested(_ value: Bool, on item: MusicItem) async {
         await write(item) { store, key in try store.setNotInterested(value, on: item.id, contentKey: key) }
@@ -40,7 +40,7 @@ final class TasteStore {
 
     func clear(_ flags: TrackFlags) async {
         guard let store = CurationDatabase.shared else { return }
-        let id = flags.jellyfinId, key = flags.contentKey
+        let id = flags.trackId, key = flags.contentKey
         _ = try? await Task.detached {
             try store.setNotInterested(false, on: id, contentKey: key)
             try store.setDontCount(false, on: id, contentKey: key)

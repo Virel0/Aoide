@@ -80,7 +80,7 @@ struct CurationStoreTests {
     func playEvents() throws {
         let store = try store()
         let event = PlayEvent(
-            jellyfinId: "track1",
+            trackId: "track1",
             contentKey: "k",
             startedAt: 5_000,
             endedAt: 8_000,
@@ -118,7 +118,7 @@ struct CurationStoreTests {
             previous = position
             _ = try store.record(PlaylistItem(
                 playlistId: list.id,
-                jellyfinId: "track\(index)",
+                trackId: "track\(index)",
                 contentKey: "k\(index)",
                 position: position,
                 updatedAt: 0,
@@ -132,7 +132,7 @@ struct CurationStoreTests {
         }
         _ = try store.record(PlaylistItem(
             playlistId: list.id,
-            jellyfinId: "inserted",
+            trackId: "inserted",
             contentKey: "ki",
             position: FractionalIndex.between(items[0].position, items[1].position),
             updatedAt: 0,
@@ -142,7 +142,7 @@ struct CurationStoreTests {
         let final = try store.read {
             try PlaylistItem.order(Column("position")).fetchAll($0)
         }
-        #expect(final.map(\.jellyfinId) == ["track0", "inserted", "track1", "track2", "track3", "track4"])
+        #expect(final.map(\.trackId) == ["track0", "inserted", "track1", "track2", "track3", "track4"])
     }
 
     /// Rounded to the second and normalised, because it exists to match the same

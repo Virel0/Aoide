@@ -293,7 +293,7 @@ actor Sidecar {
 
 /// One authenticated device's view of the sidecar.
 ///
-/// `SyncTransport` carries no user because the endpoint does not: the Jellyfin token
+/// `SyncTransport` carries no user because the endpoint does not: the server token
 /// identifies the user and the sidecar validates it. Binding the user here keeps that
 /// shape honest, and lets a test hand two stores links for the same user — the whole
 /// subject — or for different ones, which is how the per-user scoping gets checked.
@@ -322,7 +322,7 @@ struct SidecarLink: SyncTransport {
 /// deleted rows included.
 ///
 /// The per-device tables are deliberately absent — `track` is a cache each device
-/// rebuilds from its own Jellyfin connection, and `op`, `quarantinedOp` and `syncState`
+/// rebuilds from its own server connection, and `op`, `quarantinedOp` and `syncState`
 /// are one device's private bookkeeping. Requiring those to match would be requiring
 /// the wrong thing.
 func syncedRows(of store: CurationStore) throws -> String {
