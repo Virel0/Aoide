@@ -587,7 +587,7 @@ final class LocalPlaylistStore {
     private func publishCover(for playlist: Playlist) async {
         guard playlist.imageHash == nil, let itemId = playlist.artworkItemId else { return }
         let url = client.artworkURL(itemId: itemId, tag: nil, maxWidth: 1000)
-        guard let (data, response) = try? await URLSession.shared.data(from: url),
+        guard let (data, response) = try? await URLSession.shared.data(from: client.routed(url)),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let prepared = await PlaylistImageStore.shared.prepare(data)
         else { return }

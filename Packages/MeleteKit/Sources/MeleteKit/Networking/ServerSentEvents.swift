@@ -45,6 +45,7 @@ extension MeleteClient {
             (bytes, response) = try await session.bytes(for: request)
         } catch let error as URLError {
             if error.code == .cancelled { throw CancellationError() }
+            if Self.isConnectionFailure(error) { route.reportUnreachable() }
             throw MeleteError.transport(error.localizedDescription)
         }
         guard let http = response as? HTTPURLResponse else {
@@ -77,6 +78,7 @@ extension MeleteClient {
             }
         } catch let error as URLError {
             if error.code == .cancelled { throw CancellationError() }
+            if Self.isConnectionFailure(error) { route.reportUnreachable() }
             throw MeleteError.transport(error.localizedDescription)
         }
     }

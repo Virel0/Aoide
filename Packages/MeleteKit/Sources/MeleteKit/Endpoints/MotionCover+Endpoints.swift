@@ -11,7 +11,7 @@ extension MeleteClient {
     /// or one larger than ``motionCoverMaxBytes``.
     public func motionCoverData(servedPath: String) async throws -> Data? {
         guard let url = url(servedPath: servedPath) else { return nil }
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: routed(url))
         if let authorization {
             request.setValue(authorization, forHTTPHeaderField: "Authorization")
         }
