@@ -18,6 +18,10 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ### Changed
 - A request Melete is fetching from YouTube says "Downloading from YouTube".
+- Sync sends a song's id as `trackId` and a playlist's source as
+  `sourcePlaylistId`, the names Melete stores them under since Melete#579, and
+  reads only those. Needs a Melete release with that change; an older one
+  ignores them.
 
 ## [1.11 (13)] - 2026-11-12
 

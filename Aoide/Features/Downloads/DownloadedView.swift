@@ -353,7 +353,21 @@ final class DownloadIndex {
     /// can't be read as today's, for `LegacyDownloads` to bring across. Left in
     /// place, the next download would have written over it.
     static let legacyURL: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("downloaded-tracks-previous-server.json")
+
+    /// Where earlier builds set the old list aside, named after the previous server.
+    private static let earlierLegacyURL: URL = FileManager.default
+        .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("downloaded-tracks-jellyfin.json")
+
+    /// Moves a list set aside by an earlier build to `legacyURL`, unless one is
+    /// already there, so the old downloads can still be brought across. Called at
+    /// launch, before anything reads `legacyURL`.
+    static func moveEarlierLegacyList() {
+        let files = FileManager.default
+        guard files.fileExists(atPath: earlierLegacyURL.path), !files.fileExists(atPath: legacyURL.path) else { return }
+        try? files.moveItem(at: earlierLegacyURL, to: legacyURL)
+    }
 
     private init() { load() }
 

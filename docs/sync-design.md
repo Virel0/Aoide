@@ -18,9 +18,7 @@ routes and stores the same op log, so the clients did not change shape.
 
 The track id is `track_id` below (`trackId` in the app's tables). It holds a
 Melete track id; entries written before Melete hold the previous server's hex ids.
-Payloads still carry it, and a playlist's source, under their older names until a
-Melete release rewrites the stored payloads: the app pushes those names and reads
-either, and `LegacyWireKeys` in CurationKit is the one place that names them.
+Payloads carry it as `trackId`, and a playlist's source as `sourcePlaylistId`.
 
 ## Principles
 

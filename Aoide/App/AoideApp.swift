@@ -27,6 +27,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             // appeared. Opened from a view's `.task` instead, a whole drive's listening
             // would go unrecorded.
             CurationDatabase.open()
+            // Before the sign-in that brings old downloads across reads the list.
+            DownloadIndex.moveEarlierLegacyList()
             AppSession.shared.restore()
         // Bounds that arrive after a queue was built — the server's answer for a
         // streamed track — are read at the moment the player makes the item.

@@ -174,9 +174,10 @@ enum Schema {
         }
 
         migrator.registerMigration("v4") { db in
-            // Which Jellyfin playlist this was imported from, if any, from when the app
-            // copied Jellyfin's playlists. Nothing writes it now (Melete's import of the
-            // old sync data clears it); the column stays because migrations only add.
+            // Which playlist on the previous server this was imported from, if any, from
+            // when the app copied that server's playlists. Nothing writes it now (Melete's
+            // import of the old sync data clears it); the column stays because migrations
+            // only add.
             try db.alter(table: "playlist") { t in
                 t.add(column: "sourceJellyfinId", .text)
             }

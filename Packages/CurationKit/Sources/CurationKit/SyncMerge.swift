@@ -513,7 +513,7 @@ struct InboundApplier {
     /// `deleted` belongs to something this build does not model. Each key is retried
     /// once, so the loop is bounded by the number of fields.
     private func decodeRow<R: Decodable>(_ type: R.Type, from op: PulledOp) throws -> R {
-        var payload = LegacyWireKeys.reading(op.payload)
+        var payload = op.payload
         var coerced: Set<String> = []
         while true {
             do {
