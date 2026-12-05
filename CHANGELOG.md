@@ -9,6 +9,8 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+## [1.12 (14)] - 2026-12-04
+
 ### Added
 - An away address for Melete, in Settings: when Melete's usual address
   doesn't answer, as away from home, Aoide reaches it there instead, through
@@ -19,9 +21,8 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 ### Changed
 - A request Melete is fetching from YouTube says "Downloading from YouTube".
 - Sync sends a song's id as `trackId` and a playlist's source as
-  `sourcePlaylistId`, the names Melete stores them under since Melete#579, and
-  reads only those. Needs a Melete release with that change; an older one
-  ignores them.
+  `sourcePlaylistId`, the names Melete stores them under since 0.14.0, and
+  reads only those. Needs Melete 0.14.0 or later; an older one ignores them.
 
 ## [1.11 (13)] - 2026-11-12
 
