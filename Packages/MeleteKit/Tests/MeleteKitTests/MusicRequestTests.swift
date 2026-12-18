@@ -57,7 +57,7 @@ struct MusicRequestTests {
         let asked = try await client.askFor(found[0])
         #expect(asked.id == 9 && asked.state == .requested)
         let mine = try await client.musicRequests()
-        #expect(mine.first?.standing == "Downloading by torrent, 42%")
+        #expect(mine.first?.standing == "On its way, 42%")
         try await client.withdrawRequest(id: 9)
     }
 
@@ -70,17 +70,17 @@ struct MusicRequestTests {
         #expect(try decoded("requested").standing == "Waiting for approval")
         #expect(try decoded("declined").standing == "Declined: not on any tracker")
         #expect(try decoded("approved", step: "in_library").standing == "In your library")
-        #expect(try decoded("approved", step: "failed").standing == "Couldn't be fetched: No release fits")
+        #expect(try decoded("approved", step: "failed").standing == "Couldn't be found")
     }
 
-    @Test("a song fetched from YouTube says so")
-    func fromYouTube() throws {
+    @Test("a request never says where it comes from")
+    func noSource() throws {
         let request = Self.request("approved", progress: [
             "step": "downloading", "percent": 30, "message": NSNull(), "source": "youtube",
             "updated_at": 1_790_000_200, "copied": NSNull(),
         ])
         let decoded = try JSONDecoder.melete.decode(MusicRequest.self, from: Fixture.json(request))
-        #expect(decoded.standing == "Downloading from YouTube, 30%")
+        #expect(decoded.standing == "On its way, 30%")
     }
 
     @Test("the feed hands over each requests event, music only, until the stream ends")
@@ -110,14 +110,14 @@ struct MusicRequestTests {
         let request = try #require(seen.first?.first)
         #expect(request.decidedBy == "admin")
         #expect(request.progress?.copied?.secondsLeft == 15)
-        #expect(request.standing.hasPrefix("Copying to your server: "))
+        #expect(request.standing.hasPrefix("On its way: "))
         #expect(request.standing.hasSuffix(", under a minute left"))
 
         let refused = StubServer.client(host: "feed-refused.test") { _, _ in (401, Data(#"{"error":"sign in"}"#.utf8)) }
         await #expect(throws: MeleteError.unauthorized) { try await refused.followRequests { _ in } }
     }
 
-    @Test("the detail says who decided, when, and Melete's latest word")
+    @Test("the detail says who decided and when, never Melete's own message")
     func detail() throws {
         let now = Date(timeIntervalSince1970: 1_790_010_000)
         let english = Locale(identifier: "en_US")
@@ -133,7 +133,7 @@ struct MusicRequestTests {
         searching["decided_by"] = "admin"
         let approved = try JSONDecoder.melete.decode(MusicRequest.self, from: Fixture.json(searching))
         #expect(approved.detail(now: now, locale: english)
-            == "looking out for a release · Approved by admin 1 hour ago · Updated 2 minutes ago")
+            == "Approved by admin 1 hour ago · Updated 2 minutes ago")
     }
 
     private static func importSummary() -> [String: Any] {
