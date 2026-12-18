@@ -2,7 +2,7 @@ import MeleteKit
 import SwiftUI
 
 /// Music this listener has asked Melete for, newest first, with where each stands
-/// (waiting, declined and why, or how its download is going, kept up to date
+/// (waiting, declined and why, or how it's getting on, kept up to date
 /// while the screen is open) and Withdraw for one still waiting; then the
 /// playlists asked for song by song. Asking happens in Search and Import.
 struct RequestsView: View {
