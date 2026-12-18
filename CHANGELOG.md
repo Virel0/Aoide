@@ -9,6 +9,12 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Changed
+- A request says only how far it has got ("Being looked for", "On its way,
+  42%", "In your library"), never where the music comes from or how, and
+  leaves out the server's own messages about it. A request that failed says
+  "Couldn't be found".
+
 ## [1.12 (14)] - 2026-12-04
 
 ### Added

@@ -94,19 +94,15 @@ public struct PosterCredit: Codable, Equatable, Hashable, Sendable {
 public struct RequestProgress: Decodable, Equatable, Sendable {
     /// wanted, searching, downloading, transferring, importing, in_library or failed.
     public let step: String
-    /// How much is downloaded, while downloading.
+    /// How far it has come, while on its way.
     public let percent: Double?
-    /// The latest word on it, in plain words.
-    public let message: String?
-    /// Where it's coming from: `torrent` or `soulseek`.
-    public let source: String?
     /// Unix seconds it last changed; nil for a step worked out from the library.
     public let updatedAt: Int64?
     /// While it's copied home: how far that has got.
     public let copied: RequestCopying?
 }
 
-/// A download being copied home to the server.
+/// A request on the last leg of its way to the server.
 public struct RequestCopying: Decodable, Equatable, Sendable {
     public let bytes: Int64
     public let total: Int64
@@ -157,7 +153,8 @@ public struct MusicRequest: Decodable, Equatable, Identifiable, Sendable {
     /// How it's getting on, once approved; nil before, and for a whole artist.
     public let progress: RequestProgress?
 
-    /// Where it stands, in words.
+    /// Where it stands, in words. It never says where the music comes from or
+    /// how Melete gets it, and leaves out Melete's own messages, which can.
     public var standing: String {
         switch state {
         case .requested: return "Waiting for approval"
@@ -165,28 +162,22 @@ public struct MusicRequest: Decodable, Equatable, Identifiable, Sendable {
         case .approved:
             guard let progress else { return "Approved" }
             switch progress.step {
-            case "wanted": return "Approved, waiting to be looked for"
-            case "searching": return "Looking for a download"
+            case "wanted": return "Approved, waiting its turn"
+            case "searching": return "Being looked for"
             case "downloading":
-                let from = switch progress.source {
-                case "soulseek": " from Soulseek"
-                case "torrent": " by torrent"
-                case "youtube": " from YouTube"
-                default: ""
-                }
-                return progress.percent.map { "Downloading\(from), \(Int($0.rounded()))%" } ?? "Downloading\(from)"
+                return progress.percent.map { "On its way, \(Int($0.rounded()))%" } ?? "On its way"
             case "transferring":
-                return progress.copied.map { "Copying to your server: \($0.words)" } ?? "Copying to your server"
+                return progress.copied.map { "On its way: \($0.words)" } ?? "On its way"
             case "importing": return "Adding to your library"
             case "in_library": return "In your library"
-            case "failed": return progress.message.map { "Couldn't be fetched: \($0)" } ?? "Couldn't be fetched"
-            default: return progress.message ?? progress.step
+            case "failed": return "Couldn't be found"
+            default: return "Approved"
             }
         }
     }
 
-    /// The finer points under where it stands: Melete's latest word when it says
-    /// more, who decided and when, and when it last changed.
+    /// The finer points under where it stands: who decided and when, and when
+    /// it last changed.
     public func detail(now: Date, locale: Locale = .current) -> String? {
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = locale
@@ -195,10 +186,6 @@ public struct MusicRequest: Decodable, Equatable, Identifiable, Sendable {
         }
         var parts: [String] = []
         let step = progress?.step
-        if let message = progress?.message, step != "failed", step != "in_library",
-           !standing.localizedCaseInsensitiveContains(message) {
-            parts.append(message)
-        }
         switch (state, decidedBy, decidedAt) {
         case (.requested, _, _): parts.append("Asked \(when(createdAt))")
         case (.approved, let by?, let at?): parts.append("Approved by \(by) \(when(at))")
