@@ -151,6 +151,26 @@ struct MainTabView: View {
             await playlists.ensureBuiltIns(userId: userId)
         }
         .task { await SongIndexer.shared.indexIfStale(library: store) }
+        // Heavy Rotation kept downloaded: after each sync, which can change what
+        // was played most, and whenever the phone joins Wi-Fi.
+        .task(id: "\(String(describing: SyncCoordinator.shared.lastSuccess))-\(String(describing: Reachability.shared.isOnWiFi))") {
+            HeavyRotationDownloads.shared.refreshSoon(playlists: playlists, library: store)
+        }
+        .alert(
+            "Keep Heavy Rotation on This iPhone?",
+            isPresented: Bindable(HeavyRotationDownloads.shared).isSuggesting
+        ) {
+            Button("Keep Downloaded") {
+                Task { await HeavyRotationDownloads.shared.setOn(true, playlists: playlists, library: store) }
+            }
+            Button("No Thanks", role: .cancel) { HeavyRotationDownloads.shared.decline() }
+        } message: {
+            Text("""
+                You've played Heavy Rotation away from home a few times. Aoide can keep its \
+                songs downloaded, adding new ones over Wi-Fi and removing ones that drop out, so \
+                they play without streaming. You can change this in Settings.
+                """)
+        }
         // The op log already syncs on return (see RootView); the library caches
         // did not, so an album added from the desk stayed invisible on the phone
         // until a pull-to-refresh. The store decides whether it has been long

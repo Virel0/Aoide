@@ -19,6 +19,8 @@ struct SettingsView: View {
     @State private var silence = SilenceIndex.shared
     @State private var siri = SiriAuthorization.shared
     @State private var downloads = DownloadStore.shared
+    @State private var heavyRotation = HeavyRotationDownloads.shared
+    @Environment(LocalPlaylistStore.self) private var playlists
     @State private var account = AccountStore()
 
     var body: some View {
@@ -90,6 +92,10 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("Keep Heavy Rotation Downloaded", isOn: Binding(
+                    get: { heavyRotation.isOn },
+                    set: { on in Task { await heavyRotation.setOn(on, playlists: playlists, library: store) } }
+                ))
                 LabeledContent("Downloaded", value: "\(downloads.downloadedCount) tracks")
                 // Covers and lyrics are stored alongside the audio, so they count
                 // towards what removing everything gives back.
@@ -130,6 +136,9 @@ struct SettingsView: View {
                 Text("Downloads")
             } footer: {
                 Text("""
+                    Keep Heavy Rotation Downloaded downloads the songs you've played most this \
+                    month, over Wi-Fi, and removes the ones that drop out; turned off, it removes \
+                    what it downloaded. Songs you downloaded yourself stay either way. \
                     Downloads are always lossless, whatever the streaming quality — a file you \
                     keep shouldn't be worse than the source. They're excluded from iCloud \
                     backups, since your server already has them.

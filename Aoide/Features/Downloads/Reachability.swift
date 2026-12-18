@@ -19,6 +19,10 @@ final class Reachability {
     /// optimistic default would route an offline launch to Home every time, the
     /// monitor arriving a beat too late to matter.
     private(set) var isOnline: Bool?
+    /// On Wi-Fi or a wired network rather than a phone network; `nil` until the
+    /// first path update. What Keep Heavy Rotation Downloaded waits for, and
+    /// what tells it the phone is likely away from home.
+    private(set) var isOnWiFi: Bool?
 
     private let monitor = NWPathMonitor()
     private var waiters: [CheckedContinuation<Void, Never>] = []
@@ -26,13 +30,15 @@ final class Reachability {
     private init() {
         monitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
-            Task { @MainActor in self?.apply(online) }
+            let local = online && (path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet))
+            Task { @MainActor in self?.apply(online, onWiFi: local) }
         }
         monitor.start(queue: DispatchQueue(label: AppIdentity.named("reachability")))
     }
 
-    private func apply(_ online: Bool) {
+    private func apply(_ online: Bool, onWiFi: Bool) {
         isOnline = online
+        isOnWiFi = onWiFi
         let pending = waiters
         waiters.removeAll()
         for waiter in pending { waiter.resume() }

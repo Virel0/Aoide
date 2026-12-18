@@ -9,6 +9,15 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Added
+- Keep Heavy Rotation Downloaded, in Settings → Downloads, off by default:
+  the songs in Heavy Rotation are downloaded over Wi-Fi and the ones that drop
+  out of it are removed, after each sync and whenever the phone joins Wi-Fi.
+  Only songs it downloaded are removed; songs you downloaded yourself stay.
+  With it off, playing Heavy Rotation away from home three times asks once
+  whether to turn it on; No Thanks, or turning it off, means it never asks
+  again.
+
 ## [1.12 (14)] - 2026-12-04
 
 ### Added

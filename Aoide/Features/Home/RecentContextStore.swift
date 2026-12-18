@@ -26,6 +26,7 @@ final class RecentContextStore {
     func remember(_ context: RecentContext) {
         list.remember(context)
         save()
+        HeavyRotationDownloads.shared.started(context)
     }
 
     func forget(_ context: RecentContext) {
