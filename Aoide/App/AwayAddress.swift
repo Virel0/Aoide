@@ -38,7 +38,9 @@ final class AwayAddress {
         address = UserDefaults.standard.string(forKey: Self.key(account)).flatMap(URL.init(string:))
         client.route.setAwayAddress(address)
         choice = nil
-        watch.start(client: client) { [weak self] choice in self?.choice = choice }
+        watch.start(client: client, cellularKey: "aoide.awayAddress.cellular.\(account)") { [weak self] choice in
+            self?.choice = choice
+        }
         Task { await learn() }
     }
 

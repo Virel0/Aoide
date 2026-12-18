@@ -175,7 +175,38 @@ public struct MeleteClient: Sendable {
 
     /// ``send(_:path:)`` with the 2xx status too, for the calls that answer
     /// differently by it (Quick Connect's 202 while it waits).
+    ///
+    /// A request that couldn't reach Melete waits for the look that failure
+    /// starts and, when that moved the route, is sent once more at the address
+    /// now in use: one sent just before a move (leaving home, a VPN coming up)
+    /// would otherwise fail for good. Only when it can't have arrived the first
+    /// time, or only reads, so nothing is done twice.
     func sendWithStatus(_ request: URLRequest, path: String) async throws -> (data: Data, status: Int) {
+        do {
+            return try await sendOnce(request, path: path)
+        } catch let failure as UnreachableFailure {
+            await route.reportUnreachableAndWait()
+            guard let url = request.url, case let moved = routed(url), moved != url,
+                  request.httpMethod == "GET" || Self.neverArrived(failure.error)
+            else { throw MeleteError.transport(failure.error.localizedDescription) }
+            var again = request
+            again.url = moved
+            do {
+                return try await sendOnce(again, path: path)
+            } catch let second as UnreachableFailure {
+                route.reportUnreachable()
+                throw MeleteError.transport(second.error.localizedDescription)
+            }
+        }
+    }
+
+    /// A request that got no answer at all, for ``sendWithStatus(_:path:)`` to
+    /// look again before it gives up.
+    private struct UnreachableFailure: Error {
+        let error: URLError
+    }
+
+    private func sendOnce(_ request: URLRequest, path: String) async throws -> (data: Data, status: Int) {
         let data: Data
         let response: URLResponse
         do {
@@ -187,7 +218,7 @@ public struct MeleteClient: Sendable {
             // cache it as a permanent error and left whole screens dead for the
             // rest of the session.
             if error.code == .cancelled { throw CancellationError() }
-            if Self.isConnectionFailure(error) { route.reportUnreachable() }
+            if Self.isConnectionFailure(error) { throw UnreachableFailure(error: error) }
             throw MeleteError.transport(error.localizedDescription)
         }
 
