@@ -93,6 +93,36 @@ struct AITests {
         await #expect { try await broken.aiEnabled() } throws: { ($0 as? MeleteError)?.meansAIOff == false }
     }
 
+    @Test("search by sound is said apart from AI being on, and is off when a Melete doesn't say")
+    func aboutSoundSearch() async throws {
+        let says = StubServer.client(host: "ai-sound.test") { _, _ in
+            (200, Fixture.json(["enabled": false, "sound_search": true]))
+        }
+        #expect(try await says.aiAbout() == AIAbout(enabled: false, soundSearch: true))
+        let older = StubServer.client(host: "ai-sound-older.test") { _, _ in (200, Fixture.json(["enabled": true])) }
+        #expect(try await older.aiAbout() == AIAbout(enabled: true, soundSearch: false))
+    }
+
+    @Test("songs that sound like a description come back as songs, nearest first")
+    func soundingLike() async throws {
+        let client = StubServer.client(host: "ai-sounds.test") { request, body in
+            let sent = (try? JSONSerialization.jsonObject(with: body)) as? [String: String]
+            guard request.httpMethod == "POST", request.url?.path() == "/api/v1/ai/music/sound-search",
+                  sent == ["query": "slow, sad piano"]
+            else { return (400, Data()) }
+            return (200, Fixture.json(["results": [Fixture.track(3, "Nocturne"), Fixture.track(1, "Rain")]]))
+        }
+        let songs = try await client.songs(soundingLike: "slow, sad piano")
+        #expect(songs.map(\.name) == ["Nocturne", "Rain"])
+        #expect(songs.map(\.id) == ["3", "1"])
+        #expect(songs.allSatisfy { $0.type == .audio })
+
+        let off = StubServer.client(host: "ai-sounds-off.test") { _, _ in (503, Fixture.json(["error": "off"])) }
+        await #expect { _ = try await off.songs(soundingLike: "slow, sad piano") } throws: {
+            ($0 as? MeleteError)?.meansAIOff == true
+        }
+    }
+
     @Test("a Melete with AI on but older than the music AI answers 404, which means off")
     func olderMelete() async throws {
         let client = StubServer.client(host: "ai-older.test") { request, _ in

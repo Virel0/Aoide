@@ -99,15 +99,54 @@ public struct MusicMix: Decodable, Equatable, Sendable {
     public let rejected: [String]
 }
 
+/// What `/api/v1/ai` says the server offers.
+public struct AIAbout: Decodable, Equatable, Sendable {
+    /// Search by description and mixes from a mood.
+    public let enabled: Bool
+    /// Finding songs by how they sound, apart from ``enabled``: Melete's own AI,
+    /// from 0.15.0. False from an older Melete, which doesn't say.
+    public let soundSearch: Bool
+
+    public init(enabled: Bool, soundSearch: Bool) {
+        self.enabled = enabled
+        self.soundSearch = soundSearch
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try container.decode(Bool.self, forKey: .enabled)
+        soundSearch = try container.decodeIfPresent(Bool.self, forKey: .soundSearch) ?? false
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case enabled, soundSearch
+    }
+}
+
 extension MeleteClient {
     // MARK: - AI
 
+    /// Which AI features the server offers. A server without them at all (an
+    /// older or music-only Melete) answers 403 or 404, which
+    /// ``MeleteError/meansAIOff``.
+    public func aiAbout() async throws -> AIAbout {
+        try await get(AIAbout.self, path: "api/v1/ai")
+    }
+
     /// Whether the server offers its AI features, which an admin turns on by
-    /// giving it an OpenRouter key. A server without them at all (an older or
-    /// music-only Melete) answers 403 or 404, which ``MeleteError/meansAIOff``.
+    /// giving it an OpenRouter key.
     public func aiEnabled() async throws -> Bool {
-        struct About: Decodable { let enabled: Bool }
-        return try await get(About.self, path: "api/v1/ai").enabled
+        try await aiAbout().enabled
+    }
+
+    /// Up to 20 songs whose sound lies nearest `description` ("slow, sad
+    /// piano"), nearest first. Melete's own AI reads how each song sounds;
+    /// nothing leaves the server, and it isn't counted with the AI requests.
+    public func songs(soundingLike description: String) async throws -> [MusicItem] {
+        struct Ask: Encodable { let query: String }
+        struct Found: Decodable { let results: [WireTrack] }
+        let found = try await post(Found.self, path: "api/v1/ai/music/sound-search", body: Ask(query: description))
+        return found.results.map(\.item)
     }
 
     /// `phrase` as filters over the library. Melete sends the words, and the names
