@@ -25,24 +25,28 @@ extension PlaybackEngine {
         // Into an empty queue this becomes a load, so it has to actually start —
         // otherwise the track sits loaded and silent and is never reported.
         let wasEmpty = queue.isEmpty
+        let repeatBefore = queue.repeatMode
         queue.playNext(tracks)
         if wasEmpty {
             beginCurrentTrack(autoplay: true)
         } else {
             syncPlayer()
         }
+        if queue.repeatMode != repeatBefore { updateNowPlayingInfo() }
     }
 
     /// Adds tracks after everything queued by hand, or starts them if nothing
     /// is queued.
     public func addToQueue(_ tracks: [Track]) {
         let wasEmpty = queue.isEmpty
+        let repeatBefore = queue.repeatMode
         queue.append(tracks)
         if wasEmpty {
             beginCurrentTrack(autoplay: true)
         } else {
             syncPlayer()
         }
+        if queue.repeatMode != repeatBefore { updateNowPlayingInfo() }
     }
 
     /// Adds songs the app went looking for when the queue was running out.
