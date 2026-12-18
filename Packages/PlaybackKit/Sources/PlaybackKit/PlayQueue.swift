@@ -60,6 +60,11 @@ public struct PlayQueue: Sendable {
 
     public var repeatMode: RepeatMode = .off
 
+    /// Turns repeat-all on when songs start to be queued by hand (Play Next or
+    /// Play Last with nothing queued by hand yet), so what was lined up plays
+    /// again. Repeat turned off after that stays off until the next queue.
+    public var repeatsQueuedSongs = false
+
     /// The entry playing started from: the song tapped, or the first of a list.
     /// With songs queued by hand, repeat-all loops it and them; see ``isLooped(_:)``.
     private var startEntryId: UUID?
@@ -332,6 +337,7 @@ public struct PlayQueue: Sendable {
     public mutating func playNext(_ tracks: [Track]) {
         let newEntries = tracks.map { QueueEntry($0, isManual: true) }
         guard !newEntries.isEmpty else { return }
+        repeatIfStartingAQueue()
         guard let position else {
             load(tracks)
             return
@@ -373,6 +379,7 @@ public struct PlayQueue: Sendable {
     public mutating func append(_ tracks: [Track]) {
         let newEntries = tracks.map { QueueEntry($0, isManual: true) }
         guard !newEntries.isEmpty else { return }
+        repeatIfStartingAQueue()
         guard position != nil else {
             entries.append(contentsOf: newEntries)
             unshuffledEntries?.append(contentsOf: newEntries)
@@ -388,6 +395,13 @@ public struct PlayQueue: Sendable {
             let laneAnchor = lastLaneId.flatMap { id in saved.firstIndex { $0.id == id } }
             let at = (laneAnchor ?? anchor).map { $0 + 1 } ?? saved.count
             unshuffledEntries?.insert(contentsOf: newEntries, at: at)
+        }
+    }
+
+    /// See ``repeatsQueuedSongs``. Called before the songs go in.
+    private mutating func repeatIfStartingAQueue() {
+        if repeatsQueuedSongs, repeatMode == .off, lane.isEmpty {
+            repeatMode = .all
         }
     }
 
