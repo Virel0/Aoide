@@ -65,4 +65,16 @@ extension MeleteClient {
             false
         }
     }
+
+    /// Whether a request failed before any of it could reach Melete: no
+    /// connection was made. A timeout or a dropped connection may come after
+    /// Melete had it.
+    static func neverArrived(_ error: URLError) -> Bool {
+        switch error.code {
+        case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .notConnectedToInternet:
+            true
+        default:
+            false
+        }
+    }
 }
