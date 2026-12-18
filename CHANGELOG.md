@@ -9,6 +9,13 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Added
+- Sounds Like, in Search: a description of three words or more ("slow sad
+  piano") also finds songs by how they sound, through Melete's own AI, with
+  nothing sent outside your server. Shown when Melete offers it (0.15.0 and
+  later, with its local AI and search by sound turned on), apart from the
+  other AI features.
+
 ## [1.12 (14)] - 2026-12-04
 
 ### Added
