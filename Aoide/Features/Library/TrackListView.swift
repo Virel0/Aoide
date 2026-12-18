@@ -66,11 +66,14 @@ struct TrackListView: View {
 
             if isLoading {
                 LoadingRow()
+                    .listRowBackground(Color.clear)
             } else if let errorMessage {
                 ErrorRow(message: errorMessage) { Task { await load() } }
+                    .listRowBackground(Color.clear)
             } else if tracks.isEmpty {
                 Text("No songs here.")
                     .foregroundStyle(.secondary)
+                    .listRowBackground(Color.clear)
             } else if discs.isEmpty {
                 ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
                     row(for: track, at: index)
@@ -92,6 +95,7 @@ struct TrackListView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .miniPlayerInset()
+        .background(alignment: .top) { wash }
         .appBackground()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
@@ -128,6 +132,9 @@ struct TrackListView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { store.play(tracks, startingAt: index, from: source.playSource) }
+        // Clear, so the page's ground and the wash show through rather than a
+        // black band under the header.
+        .listRowBackground(Color.clear)
         // Combining the row's children collapses the download control into the row,
         // so VoiceOver can no longer reach it by touch. Naming it as a row action
         // puts it back — without this the control is sighted-only.
@@ -231,21 +238,30 @@ struct TrackListView: View {
         .padding(.top, 12)
         .padding(.bottom, 18)
         .frame(maxWidth: .infinity)
-        // The artwork wash. Fades out down the page so the track list sits on the
-        // ordinary background and stays readable.
-        .background {
+    }
+
+    /// The artwork wash over the top of the page, from the top of the screen:
+    /// inside the header row it started below the navigation bar, which stayed
+    /// a dark band over it. Fades out down the page so the track list sits on
+    /// the ordinary background and stays readable.
+    private var wash: some View {
+        ZStack {
             if let tint = palette?.tint {
                 LinearGradient(
                     colors: [tint.opacity(0.55), tint.opacity(0.16), .clear],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .ignoresSafeArea(edges: .top)
                 .transition(.opacity)
             }
         }
+        .frame(height: Self.washHeight)
+        .ignoresSafeArea(edges: .top)
         .animation(.easeOut(duration: 0.45), value: palette)
     }
+
+    /// How far down the wash reaches: the navigation bar and the header.
+    private static let washHeight: CGFloat = 640
 
     private var actionRow: some View {
         DetailActionRow(

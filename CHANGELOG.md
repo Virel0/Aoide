@@ -9,6 +9,11 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Fixed
+- An album or playlist page's colour wash runs up behind the back button and
+  title, instead of leaving a dark bar there, and the songs sit on the page's
+  own background rather than a black band.
+
 ## [1.12 (14)] - 2026-12-04
 
 ### Added
