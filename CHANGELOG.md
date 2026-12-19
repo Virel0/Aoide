@@ -36,6 +36,9 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 - A request that couldn't reach Melete is sent again once Aoide has moved to
   the address that answers, instead of failing. Only a request that couldn't
   have arrived the first time, or one that only reads, is sent twice.
+- An album or playlist page's colour wash runs up behind the back button and
+  title, instead of leaving a dark bar there, and the songs sit on the page's
+  own background rather than a black band.
 
 ## [1.12 (14)] - 2026-12-04
 
