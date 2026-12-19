@@ -9,6 +9,23 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Added
+- Repeat My Queue, in Settings → Playback, on by default: lining songs up
+  with Play Next or Play Last turns Repeat on, so the songs you queued play
+  again. Turn Repeat off and it stays off until your next queue.
+- Sounds Like, in Search: a description of three words or more ("slow sad
+  piano") also finds songs by how they sound, through Melete's own AI, with
+  nothing sent outside your server. Shown when Melete offers it (0.15.0 and
+  later, with its local AI and search by sound turned on), apart from the
+  other AI features.
+- Keep Heavy Rotation Downloaded, in Settings → Downloads, off by default:
+  the songs in Heavy Rotation are downloaded over Wi-Fi and the ones that drop
+  out of it are removed, after each sync and whenever the phone joins Wi-Fi.
+  Only songs it downloaded are removed; songs you downloaded yourself stay.
+  With it off, playing Heavy Rotation away from home three times asks once
+  whether to turn it on; No Thanks, or turning it off, means it never asks
+  again.
+
 ### Changed
 - A request says only how far it has got ("Being looked for", "On its way,
   42%", "In your library"), never where the music comes from or how, and
