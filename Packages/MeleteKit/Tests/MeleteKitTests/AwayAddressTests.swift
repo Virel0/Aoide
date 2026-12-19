@@ -96,7 +96,7 @@ struct AwayAddressTests {
         #expect(client.routed(cover) == cover)
     }
 
-    @Test("a request that can't reach Melete starts a look")
+    @Test("a request that can't reach Melete starts a look, and is sent again where it chose")
     func failedRequestLooks() async throws {
         let usual = usualAddress("fails.example"), away = awayAddress(8105)
         let (client, chooser) = setUp(usual: usual, away: away)
@@ -104,14 +104,34 @@ struct AwayAddressTests {
         defer { chooser.stop() }
         TwoAddresses.set(usual, .unreachable)
         TwoAddresses.set(away, .status(200))
-        await #expect(throws: MeleteError.self) { try await client.serverInfo() }
-        for _ in 0..<40 where client.route.current == nil {
-            try await Task.sleep(for: .milliseconds(50))
-        }
+        _ = try await client.serverInfo()
         #expect(client.route.current == away)
+        #expect(TwoAddresses.asked(away) == 2, "the look, then the request again")
     }
 
-    @Test("neither answering stays on the usual address")
+    @Test("a request that may have reached Melete isn't sent twice unless it only reads")
+    func notSentTwice() async throws {
+        let usual = usualAddress("twice.example"), away = awayAddress(8107)
+        let (client, chooser) = setUp(usual: usual, away: away)
+        chooser.watchFailures()
+        defer { chooser.stop() }
+        TwoAddresses.set(away, .status(200))
+
+        TwoAddresses.set(usual, .timedOut)
+        let post = client.request("POST", path: "api/v1/requests")
+        await #expect(throws: MeleteError.self) { try await client.send(post, path: "api/v1/requests") }
+        #expect(client.route.current == away)
+        #expect(TwoAddresses.asked(away) == 1, "only the look: the POST may have arrived")
+
+        client.route.useAway(false)
+        let read = client.request("GET", path: "api/v1/me")
+        try await Task.sleep(for: .milliseconds(10))
+        await chooser.startOver()
+        _ = try await client.send(read, path: "api/v1/me")
+        #expect(TwoAddresses.asked(away) == 3, "the look, then the GET again")
+    }
+
+    @Test("neither answering keeps the route where it was")
     func neitherAnswers() async {
         let usual = usualAddress("neither.example"), away = awayAddress(8106)
         let (client, chooser) = setUp(usual: usual, away: away)
@@ -119,6 +139,50 @@ struct AwayAddressTests {
         TwoAddresses.set(away, .unreachable)
         #expect(await chooser.check() == .usual)
         #expect(client.route.current == nil)
+        #expect(await !chooser.answered)
+
+        TwoAddresses.set(away, .status(200))
+        #expect(await chooser.startOver() == .away)
+        #expect(await chooser.answered)
+        TwoAddresses.set(away, .unreachable)
+        #expect(await chooser.startOver() == .away, "a moment's silence doesn't send it home")
+        #expect(client.route.current == away)
+        #expect(await !chooser.answered)
+    }
+
+    @Test("on a phone network where the away address answered last time, requests go there at once")
+    func cellularGuess() async {
+        let route = MeleteRoute()
+        let usual = usualAddress("cellular.example"), away = awayAddress(8108)
+        route.setAwayAddress(away)
+        let kept = Kept()
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        let chooser = AddressChooser(
+            route: route, usual: usual, awayOnCellular: true, rememberCellular: { kept.value = $0 },
+            probe: { base in
+                for await _ in gate { break }
+                return base == away
+            }
+        )
+        let look = Task { await chooser.networkChanged(cellular: true) }
+        for _ in 0..<40 where route.current == nil {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(route.current == away, "before the look has an answer")
+        open.yield()
+        open.yield()
+        #expect(await look.value == .away)
+        #expect(kept.value == nil, "nothing new to keep")
+
+        open.finish()
+        let home = AddressChooser(
+            route: route, usual: usual, awayOnCellular: true, rememberCellular: { kept.value = $0 },
+            probe: { $0 == usual }
+        )
+        #expect(await home.networkChanged(cellular: true) == .usual)
+        #expect(kept.value == false, "the usual address answered on this network: kept")
+        #expect(await home.networkChanged(cellular: false) == .usual)
+        #expect(route.current == nil)
     }
 
     @Test("a server under a path keeps the path at home and drops it away")
@@ -145,5 +209,15 @@ struct AwayAddressTests {
             (200, Data(#"{"enabled":true,"limit":10,"devices":[]}"#.utf8))
         }
         #expect(try await older.tunnelInfo() == TunnelInfo(enabled: true, server: nil))
+    }
+}
+
+/// What a test's `rememberCellular` was last given.
+private final class Kept: @unchecked Sendable {
+    private let lock = NSLock()
+    private var kept: Bool?
+    var value: Bool? {
+        get { lock.withLock { kept } }
+        set { lock.withLock { kept = newValue } }
     }
 }

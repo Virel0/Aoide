@@ -1,5 +1,5 @@
 {
-  "originHash" : "21a5e60cd765a682af7a96bf61732debe5b32b731048a34335f39364769f8857",
+  "originHash" : "e6d5d560cd84c1838819081712ff4b7c4c289bf8563ef9f8e7301868ba0aea0c",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-crypto.git",
       "state" : {
-        "revision" : "95ba0316a9b733e92bb6b071255ff46263bbe7dc",
-        "version" : "3.15.1"
+        "revision" : "df01f95c89b1e93435419ed15ffd51c9d98293db",
+        "version" : "5.4.0"
       }
     }
   ],
