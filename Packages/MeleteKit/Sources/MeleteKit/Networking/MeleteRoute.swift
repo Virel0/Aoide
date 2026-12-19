@@ -11,7 +11,7 @@ public final class MeleteRoute: @unchecked Sendable {
     private let lock = NSLock()
     private var away: URL?
     private var usingAway = false
-    private var unreachable: (@Sendable () -> Void)?
+    private var unreachable: (@Sendable () async -> Void)?
 
     public init() {}
 
@@ -41,13 +41,20 @@ public final class MeleteRoute: @unchecked Sendable {
 
     /// What to do when a request fails at the connection level: look again at
     /// which address answers. Called only while there is an away address.
-    public func whenUnreachable(_ action: (@Sendable () -> Void)?) {
+    public func whenUnreachable(_ action: (@Sendable () async -> Void)?) {
         lock.withLock { unreachable = action }
     }
 
     /// A request couldn't reach Melete at all (no HTTP answer).
     func reportUnreachable() {
+        guard let action = lock.withLock({ away == nil ? nil : unreachable }) else { return }
+        Task { await action() }
+    }
+
+    /// ``reportUnreachable()``, returning once the look it starts is over, so
+    /// the request can be sent again wherever the route now goes.
+    func reportUnreachableAndWait() async {
         let action = lock.withLock { away == nil ? nil : unreachable }
-        action?()
+        await action?()
     }
 }

@@ -10,13 +10,23 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 ## [Unreleased]
 
 ### Added
-- Keep Heavy Rotation Downloaded, in Settings → Downloads, off by default:
-  the songs in Heavy Rotation are downloaded over Wi-Fi and the ones that drop
-  out of it are removed, after each sync and whenever the phone joins Wi-Fi.
-  Only songs it downloaded are removed; songs you downloaded yourself stay.
-  With it off, playing Heavy Rotation away from home three times asks once
-  whether to turn it on; No Thanks, or turning it off, means it never asks
-  again.
+### Changed
+- A request says only how far it has got ("Being looked for", "On its way,
+  42%", "In your library"), never where the music comes from or how, and
+  leaves out the server's own messages about it. A request that failed says
+  "Couldn't be found".
+
+### Fixed
+- Away from home, Aoide no longer sends music back to the home address when
+  the away address misses one check (a tunnel or a signal dropping for a
+  moment), which left a song silent until a request gave up a minute later.
+  It stays on the address it was using and looks again every 30 seconds.
+- On a phone network where the away address answered last time, Aoide goes
+  there at once instead of first waiting on the home address, so opening the
+  app away from home is quicker.
+- A request that couldn't reach Melete is sent again once Aoide has moved to
+  the address that answers, instead of failing. Only a request that couldn't
+  have arrived the first time, or one that only reads, is sent twice.
 
 ## [1.12 (14)] - 2026-12-04
 

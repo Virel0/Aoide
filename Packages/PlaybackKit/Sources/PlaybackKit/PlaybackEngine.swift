@@ -108,6 +108,13 @@ public final class PlaybackEngine {
         }
     }
 
+    /// Whether queueing songs by hand turns repeat-all on: see
+    /// ``PlayQueue/repeatsQueuedSongs``.
+    public var repeatsQueuedSongs: Bool {
+        get { queue.repeatsQueuedSongs }
+        set { queue.repeatsQueuedSongs = newValue }
+    }
+
     /// Whether the queue is playing in shuffled order.
     public var isShuffled: Bool { queue.isShuffled }
 
