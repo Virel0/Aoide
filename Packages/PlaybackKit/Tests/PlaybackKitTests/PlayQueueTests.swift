@@ -734,3 +734,56 @@ struct RepeatWholeTests {
         #expect(heard == ["b2", "x", "b2"])
     }
 }
+
+@Suite("Repeating songs queued by hand")
+struct RepeatQueuedSongsTests {
+    @Test("queueing a song with nothing queued yet turns repeat-all on, only when asked to")
+    func turnsOn() {
+        var queue = PlayQueue()
+        queue.load(makeTracks("a", "b", "c"))
+        queue.playNext(makeTracks("x"))
+        #expect(queue.repeatMode == .off, "off unless the listener chose it")
+
+        var asked = PlayQueue()
+        asked.repeatsQueuedSongs = true
+        asked.load(makeTracks("a", "b", "c"))
+        #expect(asked.repeatMode == .off, "playing an album isn't queueing")
+        asked.append(makeTracks("x"))
+        #expect(asked.repeatMode == .all)
+    }
+
+    @Test("repeat turned off with songs still queued stays off; the next queue turns it on again")
+    func staysOffUntilNextQueue() {
+        var queue = PlayQueue()
+        queue.repeatsQueuedSongs = true
+        queue.load(makeTracks("a", "b"))
+        queue.playNext(makeTracks("x"))
+        queue.repeatMode = .off
+        queue.append(makeTracks("y"))
+        #expect(queue.repeatMode == .off)
+
+        _ = queue.advanceAutomatically()
+        _ = queue.advanceAutomatically()
+        #expect(queue.lane.isEmpty, "x and y have played")
+        queue.playNext(makeTracks("z"))
+        #expect(queue.repeatMode == .all)
+    }
+
+    @Test("repeat-one is left as it is")
+    func leavesRepeatOne() {
+        var queue = PlayQueue()
+        queue.repeatsQueuedSongs = true
+        queue.load(makeTracks("a"))
+        queue.repeatMode = .one
+        queue.playNext(makeTracks("x"))
+        #expect(queue.repeatMode == .one)
+    }
+
+    @Test("songs queued into an empty queue start one")
+    func emptyQueue() {
+        var queue = PlayQueue()
+        queue.repeatsQueuedSongs = true
+        queue.append(makeTracks("x"))
+        #expect(queue.repeatMode == .all)
+    }
+}
