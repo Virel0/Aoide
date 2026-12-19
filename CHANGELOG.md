@@ -10,6 +10,15 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 ## [Unreleased]
 
 ### Added
+- Repeat My Queue, in Settings → Playback, on by default: lining songs up
+  with Play Next or Play Last turns Repeat on, so the songs you queued play
+  again. Turn Repeat off and it stays off until your next queue.
+- Sounds Like, in Search: a description of three words or more ("slow sad
+  piano") also finds songs by how they sound, through Melete's own AI, with
+  nothing sent outside your server. Shown when Melete offers it (0.15.0 and
+  later, with its local AI and search by sound turned on), apart from the
+  other AI features.
+
 ### Changed
 - A request says only how far it has got ("Being looked for", "On its way,
   42%", "In your library"), never where the music comes from or how, and
@@ -17,9 +26,6 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
   "Couldn't be found".
 
 ### Fixed
-- An album or playlist page's colour wash runs up behind the back button and
-  title, instead of leaving a dark bar there, and the songs sit on the page's
-  own background rather than a black band.
 - Away from home, Aoide no longer sends music back to the home address when
   the away address misses one check (a tunnel or a signal dropping for a
   moment), which left a song silent until a request gave up a minute later.
@@ -30,6 +36,9 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 - A request that couldn't reach Melete is sent again once Aoide has moved to
   the address that answers, instead of failing. Only a request that couldn't
   have arrived the first time, or one that only reads, is sent twice.
+- An album or playlist page's colour wash runs up behind the back button and
+  title, instead of leaving a dark bar there, and the songs sit on the page's
+  own background rather than a black band.
 
 ## [1.12 (14)] - 2026-12-04
 
