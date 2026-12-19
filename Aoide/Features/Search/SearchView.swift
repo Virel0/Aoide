@@ -21,6 +21,8 @@ struct SearchView: View {
     @State private var smartResults: [MusicItem] = []
     @State private var smartQuery: MusicQuery?
     @State private var isInterpreting = false
+    /// Songs whose sound fits the words, kept apart for the same reason.
+    @State private var soundResults: [MusicItem] = []
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespaces) }
     private var songs: [MusicItem] { results.filter { $0.type == .audio } }
@@ -36,7 +38,7 @@ struct SearchView: View {
                     ErrorRow(message: errorMessage) { Task { await search(trimmed) } }
                 } else if isSearching && results.isEmpty {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if results.isEmpty && smartResults.isEmpty && !isInterpreting {
+                } else if results.isEmpty && smartResults.isEmpty && soundResults.isEmpty && !isInterpreting {
                     nothingHere
                 } else {
                     resultsList
@@ -55,6 +57,7 @@ struct SearchView: View {
             guard !trimmed.isEmpty else {
                 results = []
                 smartResults = []
+                soundResults = []
                 smartQuery = nil
                 isSearching = false
                 isInterpreting = false
@@ -66,7 +69,9 @@ struct SearchView: View {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             await search(trimmed)
-            await interpret(trimmed)
+            async let interpreted: Void = interpret(trimmed)
+            async let listened: Void = listen(trimmed)
+            _ = await (interpreted, listened)
         }
     }
 
@@ -153,6 +158,11 @@ struct SearchView: View {
                         .font(.footnote)
                         .textCase(nil)
                 }
+            }
+
+            SoundsLikeSection(songs: soundResults) { index in
+                recents = RecentSearches.add(trimmed)
+                store.play(soundResults, startingAt: index, from: .search)
             }
 
             if !artists.isEmpty {
@@ -263,6 +273,21 @@ struct SearchView: View {
         guard let found = try? await store.songs(matching: parsed), mine == generation else { return }
         smartQuery = parsed
         smartResults = found
+    }
+
+    /// Asks Melete for songs that sound like the phrase, beside the smart
+    /// search and on the same terms: phrases only, once the typing settles. It
+    /// isn't counted with the AI requests, so it doesn't wait for the other.
+    private func listen(_ term: String) async {
+        guard SmartSearch.looksLikeAPhrase(term), await smart.canSearchBySound() else {
+            soundResults = []
+            return
+        }
+        try? await Task.sleep(for: .seconds(1))
+        guard !Task.isCancelled else { return }
+        let mine = generation
+        let found = await smart.songs(soundingLike: term)
+        if mine == generation { soundResults = found }
     }
 
     private func search(_ term: String) async {
