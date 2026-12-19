@@ -18,9 +18,9 @@ final class SmartSearch {
     private let log = Logger(subsystem: AppIdentity.bundle, category: "smart-search")
     private let client: MeleteClient
 
-    /// Whether the server has its AI features on, once it has said. Off, the
+    /// Which AI features the server offers, once it has said. With none, the
     /// plain search is the whole feature and nothing says otherwise.
-    private var serverAI: Bool?
+    private var serverAI: AIAbout?
 
     init(client: MeleteClient) {
         self.client = client
@@ -37,16 +37,42 @@ final class SmartSearch {
     /// Whether the server offers AI. Asked once; an answer that can't be had
     /// (no signal) is a no for now and asked again next time.
     func isAvailable() async -> Bool {
+        await about()?.enabled ?? false
+    }
+
+    /// Whether the server finds songs by how they sound (Melete's own AI,
+    /// which can be on with the rest off).
+    func canSearchBySound() async -> Bool {
+        await about()?.soundSearch ?? false
+    }
+
+    private func about() async -> AIAbout? {
         if let serverAI { return serverAI }
         do {
-            let enabled = try await client.aiEnabled()
-            serverAI = enabled
-            return enabled
+            let about = try await client.aiAbout()
+            serverAI = about
+            return about
         } catch let error as MeleteError where error.meansAIOff {
-            serverAI = false
-            return false
+            serverAI = AIAbout(enabled: false, soundSearch: false)
+            return serverAI
         } catch {
-            return false
+            return nil
+        }
+    }
+
+    /// Songs that sound like `text`, or none when the server can't say.
+    /// Never reports a failure, as ``interpret(_:)`` doesn't.
+    func songs(soundingLike text: String) async -> [MusicItem] {
+        do {
+            return try await client.songs(soundingLike: text)
+        } catch let error as MeleteError where error.meansAIOff {
+            serverAI = serverAI.map { AIAbout(enabled: $0.enabled, soundSearch: false) }
+            return []
+        } catch is CancellationError {
+            return []
+        } catch {
+            log.error("Search by sound failed: \(error.localizedDescription, privacy: .public)")
+            return []
         }
     }
 
@@ -63,7 +89,7 @@ final class SmartSearch {
         } catch let error as MeleteError where error.meansAIOff {
             // Off, or a Melete older than the music AI (404): the plain search
             // carries on alone, and the next launch asks again.
-            serverAI = false
+            serverAI = serverAI.map { AIAbout(enabled: false, soundSearch: $0.soundSearch) }
             return nil
         } catch is CancellationError {
             return nil
