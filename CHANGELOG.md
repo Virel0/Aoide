@@ -10,10 +10,6 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 ## [Unreleased]
 
 ### Added
-- Repeat My Queue, in Settings → Playback, on by default: lining songs up
-  with Play Next or Play Last turns Repeat on, so the songs you queued play
-  again. Turn Repeat off and it stays off until your next queue.
-
 ### Changed
 - A request says only how far it has got ("Being looked for", "On its way,
   42%", "In your library"), never where the music comes from or how, and
