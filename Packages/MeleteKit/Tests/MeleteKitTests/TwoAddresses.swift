@@ -11,6 +11,8 @@ final class TwoAddresses: URLProtocol, @unchecked Sendable {
     enum Answer: Sendable {
         case status(Int)
         case unreachable
+        /// Reached, maybe, but no answer came back in time.
+        case timedOut
     }
 
     private static let lock = NSLock()
@@ -54,6 +56,8 @@ final class TwoAddresses: URLProtocol, @unchecked Sendable {
         switch answer {
         case .unreachable:
             client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+        case .timedOut:
+            client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
         case .status(let status):
             let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

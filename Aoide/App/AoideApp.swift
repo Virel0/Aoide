@@ -44,6 +44,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         }
         PlaybackEngine.shared.isCrossfading = CrossfadePreference.isOn
         PlaybackEngine.shared.isAlbumLocked = AlbumLockPreference.isOn
+        PlaybackEngine.shared.repeatsQueuedSongs = RepeatQueuePreference.isOn
 
         // Auto DJ only ever touches records this device holds: the decks read
         // files, and a mix that might stall halfway is not a mix.
