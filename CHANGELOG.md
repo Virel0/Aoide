@@ -10,6 +10,10 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 ## [Unreleased]
 
 ### Fixed
+- Downloads finish again. Since the move to Melete, a download that reached
+  the phone was thrown away, because the app looked for the song's id in a
+  link that no longer carries it, so every new download failed or started
+  over, and Keep Heavy Rotation Downloaded never finished.
 - Plays from your other devices that an older build couldn't read, and set
   aside under Settings → Sync → Not Syncing, are added to this iPhone's
   listening history on the next sync and leave that list. A build from before
