@@ -32,6 +32,8 @@ enum MeletePlaybackBridge {
 
         let authorization = client.authorization
         engine.artworkLoader = { url in
+            // A downloaded song's cover is on disk, so the car has it offline too.
+            if let data = OfflineAssets.artworkData(for: url) { return data }
             // Melete's covers need the token; nothing else is sent it.
             var request = URLRequest(url: client.routed(url))
             if client.isOwnURL(url), let authorization {
