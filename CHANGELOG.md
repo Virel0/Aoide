@@ -26,12 +26,9 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 - A crossfade whose next song wasn't ready in time becomes a plain cut once,
   instead of being prepared again every half second until the song ended,
   fetching the next song again each time on a slow connection.
-<<<<<<< HEAD
-=======
 - The car and the lock screen get the next song's cover with its title after a
   crossfade, fetched while the song before it played, and a downloaded song's
   cover from the phone itself. A cover that fails to load is tried twice more.
->>>>>>> origin/playlist-download-mark
 - On a phone network Aoide goes to Melete through the away address (the
   WireGuard tunnel) first, and uses the usual address only if the tunnel
   doesn't answer. Before, it stayed on the usual address whenever that
