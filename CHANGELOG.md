@@ -10,13 +10,17 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 ## [Unreleased]
 
 ### Fixed
-- A crossfade whose next song wasn't ready in time becomes a plain cut once,
-  instead of being prepared again every half second until the song ended,
-  fetching the next song again each time on a slow connection.
 - Plays from your other devices that an older build couldn't read, and set
   aside under Settings → Sync → Not Syncing, are added to this iPhone's
   listening history on the next sync and leave that list. A build from before
   the song id's rename in Melete 0.14.0 set aside every play it was sent.
+- Downloads finish again. Since the move to Melete, a download that reached
+  the phone was thrown away, because the app looked for the song's id in a
+  link that no longer carries it, so every new download failed or started
+  over, and Keep Heavy Rotation Downloaded never finished.
+- A crossfade whose next song wasn't ready in time becomes a plain cut once,
+  instead of being prepared again every half second until the song ended,
+  fetching the next song again each time on a slow connection.
 
 ## [1.13 (15)] - 2026-12-19
 
