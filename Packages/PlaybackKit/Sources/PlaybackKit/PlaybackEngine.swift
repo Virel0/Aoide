@@ -361,6 +361,11 @@ public final class PlaybackEngine {
     /// reload it.
     var lastArtworkTrackId: String?
 
+    /// The next track's cover, fetched while this one plays, so a car gets the
+    /// next song's title and cover together. Nil data while the fetch runs or
+    /// after it failed.
+    var upcomingArtwork: (trackId: String, data: Data?)?
+
     private init() {
         for deck in [deckA, deckB] {
             // `.advance` is what makes the handoff gapless. It also raises

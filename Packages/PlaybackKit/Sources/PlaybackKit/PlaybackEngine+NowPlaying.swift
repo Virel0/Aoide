@@ -44,10 +44,19 @@ extension PlaybackEngine {
         if let existing = MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyArtwork],
            lastArtworkTrackId == track.id {
             info[MPMediaItemPropertyArtwork] = existing
+        } else if upcomingArtwork?.trackId == track.id,
+                  let data = upcomingArtwork?.data,
+                  let artwork = makeArtwork(from: data) {
+            // Fetched while the last track played: the title and the cover go to
+            // the car in one update. A car asks for the cover when the title
+            // changes, and some never ask again for one that arrives later.
+            info[MPMediaItemPropertyArtwork] = artwork
+            lastArtworkTrackId = track.id
         }
 
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         loadArtworkIfNeeded(for: track)
+        fetchUpcomingArtwork()
     }
 
     private func loadArtworkIfNeeded(for track: Track) {
@@ -60,11 +69,36 @@ extension PlaybackEngine {
         lastArtworkTrackId = track.id
 
         Task { [weak self] in
-            guard let data = await artworkLoader(url) else { return }
-            guard let artwork = makeArtwork(from: data) else { return }
+            // A slow or dropped connection gets two more tries, a few seconds
+            // apart, while the track is still the one playing.
+            for attempt in 0..<Self.artworkAttempts {
+                if attempt > 0 { try? await Task.sleep(for: .seconds(5)) }
+                guard await MainActor.run(body: { self?.queue.currentTrack?.id == track.id }) else { return }
+                guard let data = await artworkLoader(url), let artwork = makeArtwork(from: data) else { continue }
+                await MainActor.run {
+                    guard let self, self.queue.currentTrack?.id == track.id else { return }
+                    MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyArtwork] = artwork
+                }
+                return
+            }
+            self?.log.notice("No now-playing artwork: the cover didn't load")
+        }
+    }
+
+    private static let artworkAttempts = 3
+
+    /// Fetches the next track's cover ahead of the hand-over. Once per track.
+    private func fetchUpcomingArtwork() {
+        let window = queue.renderWindow(count: 2)
+        guard window.count == 2, let url = window[1].track.artworkURL, let artworkLoader else { return }
+        let id = window[1].track.id
+        guard upcomingArtwork?.trackId != id else { return }
+        upcomingArtwork = (id, nil)
+        Task { [weak self] in
+            let data = await artworkLoader(url)
             await MainActor.run {
-                guard let self, self.queue.currentTrack?.id == track.id else { return }
-                MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyArtwork] = artwork
+                guard let self, self.upcomingArtwork?.trackId == id else { return }
+                self.upcomingArtwork = (id, data)
             }
         }
     }
