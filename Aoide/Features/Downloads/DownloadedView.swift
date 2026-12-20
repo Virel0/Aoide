@@ -401,6 +401,12 @@ final class DownloadIndex {
         saveCollections()
     }
 
+    /// Forgets a collection without deleting any of its files.
+    func forget(_ collectionId: String) {
+        collections.removeAll { $0.id == collectionId }
+        saveCollections()
+    }
+
     /// Drops collections none of whose files remain.
     func prune(keeping present: Set<String>) {
         let before = collections.count
