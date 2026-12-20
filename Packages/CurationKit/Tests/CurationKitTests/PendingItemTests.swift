@@ -205,7 +205,7 @@ struct PendingItemTests {
             ).insert(db)
         }
 
-        let report = try store.replayQuarantinedPendingItems(now: 3_000)
+        let report = try store.replayQuarantinedInbound(now: 3_000)
         #expect(report.applied == 1)
         #expect(try store.quarantineCount() == 0)
         #expect(try stored(store)?.pending == song)
@@ -225,7 +225,7 @@ struct PendingItemTests {
             ).insert(db)
         }
 
-        try store.replayQuarantinedPendingItems(now: 3_000)
+        try store.replayQuarantinedInbound(now: 3_000)
         #expect(try stored(store)?.trackId == "2")
         #expect(try store.quarantineCount() == 0)
     }
@@ -240,7 +240,7 @@ struct PendingItemTests {
                 quarantinedAt: 2_500
             ).insert(db)
         }
-        try store.replayQuarantinedPendingItems(now: 3_000)
+        try store.replayQuarantinedInbound(now: 3_000)
         #expect(try store.quarantineCount() == 1)
     }
 }

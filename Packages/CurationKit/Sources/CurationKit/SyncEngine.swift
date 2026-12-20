@@ -143,7 +143,7 @@ public actor SyncEngine {
             let uploaded = try await uploadPendingImages()
             heldEntities = await entitiesToHold()
             // Only what it applied counts: what it sets aside again was set aside before.
-            let replayed = try store.replayQuarantinedPendingItems(now: clock()).applied
+            let replayed = try store.replayQuarantinedInbound(now: clock()).applied
             var report = try await pushPending()
             report.imagesUploaded = uploaded
             report.applied += replayed

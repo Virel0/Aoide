@@ -9,6 +9,12 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Fixed
+- Plays from your other devices that an older build couldn't read, and set
+  aside under Settings → Sync → Not Syncing, are added to this iPhone's
+  listening history on the next sync and leave that list. A build from before
+  the song id's rename in Melete 0.14.0 set aside every play it was sent.
+
 ## [1.13 (15)] - 2026-12-19
 
 ### Added
