@@ -143,3 +143,27 @@ struct TrackDownloadBadge: View {
             .accessibilityLabel(label)
     }
 }
+
+/// A playlist row's download mark: the song row's own control while the song is
+/// known to the server, and a plain "downloaded" mark from what is saved when it
+/// isn't, which is when it matters most which songs will play.
+struct PlaylistDownloadMark: View {
+    let trackId: String?
+    let item: MusicItem?
+
+    @State private var downloads = DownloadStore.shared
+
+    var body: some View {
+        if let trackId {
+            if let item {
+                TrackDownloadBadge(trackId: trackId, track: item)
+            } else if downloads.state(for: trackId) == .downloaded {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32, height: 32)
+                    .accessibilityLabel("Downloaded")
+            }
+        }
+    }
+}
