@@ -316,6 +316,11 @@ public final class PlaybackEngine {
     /// The blend being prepared or performed, if any.
     var blend: Blend?
 
+    /// The queue entry a blend into was given up on, because it wasn't ready in
+    /// time. That hand-over is a plain cut: preparing it again would fetch the
+    /// track again every half second until the cut.
+    var cutInto: UUID?
+
     /// Watches the outgoing track's clock during a blend and rides its deck's
     /// fader down. Removed the moment the blend ends, either way.
     var fadeObserver: Any?
@@ -360,6 +365,11 @@ public final class PlaybackEngine {
     /// The track whose cover is already on the lock screen, so a pause does not
     /// reload it.
     var lastArtworkTrackId: String?
+
+    /// The next track's cover, fetched while this one plays, so a car gets the
+    /// next song's title and cover together. Nil data while the fetch runs or
+    /// after it failed.
+    var upcomingArtwork: (trackId: String, data: Data?)?
 
     private init() {
         for deck in [deckA, deckB] {

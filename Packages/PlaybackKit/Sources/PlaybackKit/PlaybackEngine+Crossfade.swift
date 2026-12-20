@@ -54,6 +54,8 @@ extension PlaybackEngine {
             return
         }
         let next = window[1]
+        // The cut has happened; a repeating queue brings the entry round again.
+        if cutInto == window[0].entryId { cutInto = nil }
 
         if let blend {
             // The queue moved on under a prepared blend: the track it was going to
@@ -72,12 +74,13 @@ extension PlaybackEngine {
                 startBlend()
             } else {
                 log.warning("The blend wasn't ready in time; cutting instead")
+                cutInto = next.entryId
                 cancelBlend()
             }
             return
         }
 
-        guard state.isPlaying else { return }
+        guard state.isPlaying, next.entryId != cutInto else { return }
         guard case let .blend(overlap) = MixPlanner.plan(
             from: mixTrack(current),
             to: mixTrack(next.track),
@@ -164,6 +167,7 @@ extension PlaybackEngine {
             guard let self, self.blend?.itemKey == key else { return }
             guard let mix else {
                 self.log.warning("Couldn't build a fade-in; cutting instead")
+                self.cutInto = self.blend?.entryId
                 self.cancelBlend()
                 return
             }
