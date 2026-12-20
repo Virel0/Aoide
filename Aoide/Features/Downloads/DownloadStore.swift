@@ -170,6 +170,9 @@ final class DownloadStore: NSObject {
                 return
             }
             let task = session.downloadTask(with: link.url)
+            // Melete's link is a token that names no track, so the task carries
+            // the id itself. The background session keeps this across a relaunch.
+            task.taskDescription = item.id
             trackForTask[task.taskIdentifier] = item.id
             task.resume()
         }
@@ -331,11 +334,7 @@ final class DownloadStore: NSObject {
 
     private func adoptRunningTasks() async {
         for task in await session.allTasks {
-            guard let url = task.originalRequest?.url else { continue }
-            // The track id is the path component before "/universal".
-            let parts = url.pathComponents
-            guard let index = parts.firstIndex(of: "Audio"), parts.count > index + 1 else { continue }
-            let trackId = parts[index + 1]
+            guard let trackId = task.taskDescription else { continue }
             trackForTask[task.taskIdentifier] = trackId
             if states[trackId] != .downloaded { states[trackId] = .waiting }
         }
@@ -346,8 +345,10 @@ final class DownloadStore: NSObject {
         return false
     }
 
-    fileprivate func finish(taskId: Int, movedTo destination: URL?, error: (any Error)?) {
-        guard let trackId = trackForTask.removeValue(forKey: taskId) else { return }
+    /// `trackId` is the task's own, for a task that finished before this launch
+    /// adopted it.
+    fileprivate func finish(taskId: Int, trackId taskTrackId: String?, movedTo destination: URL?, error: (any Error)?) {
+        guard let trackId = trackForTask.removeValue(forKey: taskId) ?? taskTrackId else { return }
         if let error {
             let cancelled = (error as? URLError)?.code == .cancelled
             states[trackId] = cancelled ? .absent : .failed(error.localizedDescription)
@@ -467,7 +468,7 @@ extension DownloadStore: URLSessionDownloadDelegate {
         let taskId = downloadTask.taskIdentifier
         var moved: URL?
         if let response = downloadTask.response as? HTTPURLResponse, (200..<300).contains(response.statusCode),
-           let trackId = downloadTask.originalRequest?.url?.trackIdFromStreamURL {
+           let trackId = downloadTask.taskDescription {
             let ext = DownloadStore.fileExtension(for: response)
             let destination = DownloadStore.fileURL(for: trackId, extension: ext)
             try? FileManager.default.removeItem(at: destination)
@@ -479,8 +480,9 @@ extension DownloadStore: URLSessionDownloadDelegate {
             }
         }
         let result = moved
+        let trackId = downloadTask.taskDescription
         Task { @MainActor in
-            DownloadStore.shared.finish(taskId: taskId, movedTo: result, error: nil)
+            DownloadStore.shared.finish(taskId: taskId, trackId: trackId, movedTo: result, error: nil)
         }
     }
 
@@ -491,8 +493,9 @@ extension DownloadStore: URLSessionDownloadDelegate {
     ) {
         guard let error else { return }   // success is handled above
         let taskId = task.taskIdentifier
+        let trackId = task.taskDescription
         Task { @MainActor in
-            DownloadStore.shared.finish(taskId: taskId, movedTo: nil, error: error)
+            DownloadStore.shared.finish(taskId: taskId, trackId: trackId, movedTo: nil, error: error)
         }
     }
 
@@ -509,15 +512,6 @@ extension DownloadStore: URLSessionDownloadDelegate {
         Task { @MainActor in
             DownloadStore.shared.progress(taskId: taskId, fraction: fraction)
         }
-    }
-}
-
-private extension URL {
-    /// `/Audio/{itemId}/universal` — the id is the component after "Audio".
-    var trackIdFromStreamURL: String? {
-        let parts = pathComponents
-        guard let index = parts.firstIndex(of: "Audio"), parts.count > index + 1 else { return nil }
-        return parts[index + 1]
     }
 }
 

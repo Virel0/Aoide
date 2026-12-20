@@ -316,6 +316,11 @@ public final class PlaybackEngine {
     /// The blend being prepared or performed, if any.
     var blend: Blend?
 
+    /// The queue entry a blend into was given up on, because it wasn't ready in
+    /// time. That hand-over is a plain cut: preparing it again would fetch the
+    /// track again every half second until the cut.
+    var cutInto: UUID?
+
     /// Watches the outgoing track's clock during a blend and rides its deck's
     /// fader down. Removed the moment the blend ends, either way.
     var fadeObserver: Any?
