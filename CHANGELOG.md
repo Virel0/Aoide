@@ -18,6 +18,9 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
   aside under Settings → Sync → Not Syncing, are added to this iPhone's
   listening history on the next sync and leave that list. A build from before
   the song id's rename in Melete 0.14.0 set aside every play it was sent.
+- A crossfade whose next song wasn't ready in time becomes a plain cut once,
+  instead of being prepared again every half second until the song ended,
+  fetching the next song again each time on a slow connection.
 
 ## [1.13 (15)] - 2026-12-19
 
