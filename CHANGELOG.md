@@ -9,6 +9,11 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Added
+- Playlist pages, Heavy Rotation and the other smart playlists included, mark
+  each downloaded song as album pages do, with the same control to download or
+  cancel one. Away from your server the mark still shows which songs will play.
+
 ### Fixed
 - Downloads finish again. Since the move to Melete, a download that reached
   the phone was thrown away, because the app looked for the song's id in a
