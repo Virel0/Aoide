@@ -1,7 +1,9 @@
 import Foundation
 
 /// Chooses which of Melete's addresses a client's ``MeleteRoute`` uses: the
-/// usual one while it answers; else the away address, if that answers. When
+/// usual one while it answers; else the away address, if that answers. On a
+/// phone network the away address comes first: the usual one may answer there
+/// too, but by a slower way round than the tunnel set up for being away. When
 /// neither answers (a tunnel, or a signal, dropping for a moment) the route
 /// stays where it was: moving to an address no better can only stall what was
 /// playing.
@@ -149,9 +151,14 @@ public actor AddressChooser {
     /// The address that answers, or nil when neither does.
     private func decide() async -> Choice? {
         guard let away = route.awayAddress else { return .usual }
-        if await probe(usual) { return .usual }
-        guard !Task.isCancelled else { return nil }
-        return await probe(away) ? .away : nil
+        let order: [(URL, Choice)] = onCellular
+            ? [(away, .away), (usual, .usual)]
+            : [(usual, .usual), (away, .away)]
+        for (address, choice) in order {
+            guard !Task.isCancelled else { return nil }
+            if await probe(address) { return choice }
+        }
+        return nil
     }
 
     /// The address the route uses now.
