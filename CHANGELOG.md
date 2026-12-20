@@ -10,9 +10,6 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 ## [Unreleased]
 
 ### Fixed
-- The car and the lock screen get the next song's cover with its title after a
-  crossfade, fetched while the song before it played, and a downloaded song's
-  cover from the phone itself. A cover that fails to load is tried twice more.
 - Plays from your other devices that an older build couldn't read, and set
   aside under Settings → Sync → Not Syncing, are added to this iPhone's
   listening history on the next sync and leave that list. A build from before
@@ -24,6 +21,9 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 - A crossfade whose next song wasn't ready in time becomes a plain cut once,
   instead of being prepared again every half second until the song ended,
   fetching the next song again each time on a slow connection.
+- The car and the lock screen get the next song's cover with its title after a
+  crossfade, fetched while the song before it played, and a downloaded song's
+  cover from the phone itself. A cover that fails to load is tried twice more.
 
 ## [1.13 (15)] - 2026-12-19
 
