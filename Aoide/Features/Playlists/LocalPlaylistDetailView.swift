@@ -525,6 +525,7 @@ struct PlaylistRowView: View {
                 Text(track.title)
                     .lineLimit(1)
                     .foregroundStyle(titleStyle)
+                NameReadingText(track.item?.readings?.name)
                 if !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.caption)

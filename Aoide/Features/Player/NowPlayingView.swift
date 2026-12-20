@@ -93,10 +93,12 @@ struct NowPlayingView: View {
                 Text(track.title)
                     .font(.title3.weight(.semibold))
                     .lineLimit(1)
+                NameReadingText(line: track.titleReading, font: .subheadline)
                 Text(track.artist)
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                NameReadingText(line: track.artistReading, font: .subheadline)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

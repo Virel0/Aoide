@@ -18,6 +18,10 @@ public struct Track: Identifiable, Hashable, Sendable {
     public let trackNumber: Int?
     /// Where the sound is, when the file has been measured. See ``SilenceBounds``.
     public let sound: SilenceBounds?
+    /// The title and the artist in Latin letters and in English, one line each,
+    /// for a name in another script; display only.
+    public let titleReading: String?
+    public let artistReading: String?
 
     public init(
         id: String,
@@ -28,7 +32,9 @@ public struct Track: Identifiable, Hashable, Sendable {
         streamURL: URL,
         artworkURL: URL? = nil,
         trackNumber: Int? = nil,
-        sound: SilenceBounds? = nil
+        sound: SilenceBounds? = nil,
+        titleReading: String? = nil,
+        artistReading: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -39,6 +45,8 @@ public struct Track: Identifiable, Hashable, Sendable {
         self.artworkURL = artworkURL
         self.trackNumber = trackNumber
         self.sound = sound
+        self.titleReading = titleReading
+        self.artistReading = artistReading
     }
 
     /// Two entries for the same song in one queue must stay distinguishable —

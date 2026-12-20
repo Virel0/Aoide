@@ -134,7 +134,9 @@ enum MeletePlaybackBridge {
             streamURL: source,
             artworkURL: client.artworkURL(for: item, maxWidth: Design.ArtworkWidth.player),
             trackNumber: item.trackNumber,
-            sound: sound
+            sound: sound,
+            titleReading: item.readings?.name.line,
+            artistReading: item.readings?.artist.line
         )
     }
 }
