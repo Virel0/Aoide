@@ -9,6 +9,8 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+## [1.13 (15)] - 2026-12-19
+
 ### Added
 - Repeat My Queue, in Settings → Playback, on by default: lining songs up
   with Play Next or Play Last turns Repeat on, so the songs you queued play
