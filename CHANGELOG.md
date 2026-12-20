@@ -9,6 +9,16 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Added
+- Playlist pages, Heavy Rotation and the other smart playlists included, mark
+  each downloaded song as album pages do, with the same control to download or
+  cancel one. Away from your server the mark still shows which songs will play.
+- Japanese song titles, artists and albums show how they're said in Latin
+  letters, and what they mean in English, in a line under the name: in song
+  lists, album and artist pages, search and Now Playing. Melete works both
+  out (its Title readings and Title translation settings), and its search
+  finds songs by either.
+
 ### Fixed
 - Downloads finish again. Since the move to Melete, a download that reached
   the phone was thrown away, because the app looked for the song's id in a
@@ -24,6 +34,10 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 - The car and the lock screen get the next song's cover with its title after a
   crossfade, fetched while the song before it played, and a downloaded song's
   cover from the phone itself. A cover that fails to load is tried twice more.
+- On a phone network Aoide goes to Melete through the away address (the
+  WireGuard tunnel) first, and uses the usual address only if the tunnel
+  doesn't answer. Before, it stayed on the usual address whenever that
+  answered at all, which away from home could be by a much slower route.
 
 ## [1.13 (15)] - 2026-12-19
 

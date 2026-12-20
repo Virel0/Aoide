@@ -185,6 +185,32 @@ struct AwayAddressTests {
         #expect(route.current == nil)
     }
 
+    @Test("on a phone network the away address comes first, even when the usual one answers")
+    func cellularPrefersAway() async {
+        let route = MeleteRoute()
+        let usual = usualAddress("both-answer.example"), away = awayAddress(8109)
+        route.setAwayAddress(away)
+        let kept = Kept()
+        let chooser = AddressChooser(
+            route: route, usual: usual, rememberCellular: { kept.value = $0 }, probe: { _ in true }
+        )
+        #expect(await chooser.networkChanged(cellular: true) == .away)
+        #expect(route.current == away)
+        #expect(kept.value == true, "the away address answered on a phone network: kept")
+        #expect(await chooser.networkChanged(cellular: false) == .usual, "on Wi-Fi the usual one comes first")
+        #expect(route.current == nil)
+    }
+
+    @Test("on a phone network with the tunnel down, the usual address still answers for it")
+    func cellularTunnelDown() async {
+        let route = MeleteRoute()
+        let usual = usualAddress("tunnel-down.example"), away = awayAddress(8110)
+        route.setAwayAddress(away)
+        let chooser = AddressChooser(route: route, usual: usual, probe: { $0 == usual })
+        #expect(await chooser.networkChanged(cellular: true) == .usual)
+        #expect(route.current == nil)
+    }
+
     @Test("a server under a path keeps the path at home and drops it away")
     func underAPath() {
         let client = StubServer.client(host: "proxied.example", path: "/melete") { _, _ in (404, Data()) }

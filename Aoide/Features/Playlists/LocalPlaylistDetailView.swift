@@ -563,6 +563,8 @@ struct PlaylistRowView: View {
                     .accessibilityLabel("Played \(track.playCount) time\(track.playCount == 1 ? "" : "s")")
             }
 
+            PlaylistDownloadMark(trackId: track.trackId, item: track.item)
+
             if let duration = track.duration {
                 Text(duration.clockDescription)
                     .font(.subheadline.monospacedDigit())
