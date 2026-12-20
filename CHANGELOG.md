@@ -9,6 +9,11 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Added
+- Playlist pages, Heavy Rotation and the other smart playlists included, mark
+  each downloaded song as album pages do, with the same control to download or
+  cancel one. Away from your server the mark still shows which songs will play.
+
 ### Fixed
 - Plays from your other devices that an older build couldn't read, and set
   aside under Settings → Sync → Not Syncing, are added to this iPhone's
