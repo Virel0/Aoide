@@ -182,8 +182,8 @@ struct SettingsView: View {
                 }
                 Toggle("Infinity", isOn: Binding(get: { infinity.isOn }, set: { infinity.setOn($0) }))
                     .disabled(AutoDJPreference.isOn)
-                Toggle("Repeat My Queue", isOn: $repeatQueue)
-                    .onChange(of: repeatQueue) { PlaybackEngine.shared.repeatsQueuedSongs = repeatQueue }
+                Toggle("Repeat Automatically", isOn: $repeatQueue)
+                    .onChange(of: repeatQueue) { RepeatQueuePreference.apply() }
             } header: {
                 Text("Playback")
             } footer: {
@@ -193,9 +193,10 @@ struct SettingsView: View {
                     consecutive tracks of one album running straight into each other, the way \
                     they were sequenced — turn it off if you want crossfading everywhere. \
                     Infinity keeps the queue going when it runs out, with songs your server \
-                    picks to follow the one playing. Repeat My Queue turns on Repeat when you \
-                    start lining songs up with Play Next or Play Last, so they play again; \
-                    turn Repeat off and it stays off until your next queue.
+                    picks to follow the one playing. Repeat Automatically turns on Repeat when \
+                    you play an album or playlist, or start lining songs up with Play Next or \
+                    Play Last, so they play again; turn Repeat off and it stays off until the \
+                    next one. It stands aside while Infinity is on.
                     """)
             }
 

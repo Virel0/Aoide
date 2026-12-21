@@ -10,14 +10,21 @@ enum CrossfadePreference {
     static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
 }
 
-/// Repeat My Queue: queueing songs by hand turns repeat on, so they play again.
+/// Repeat Automatically: playing an album, a playlist or other list, or
+/// queueing songs by hand, turns repeat on, so they play again.
 ///
-/// On by default: someone who lines songs up wants to keep hearing them, not
+/// On by default: someone who chose what to hear wants to keep hearing it, not
 /// to remember the repeat button each time.
 enum RepeatQueuePreference {
     static let key = "aoide.repeatQueue"
     static var isOn: Bool {
         UserDefaults.standard.object(forKey: key) == nil ? true : UserDefaults.standard.bool(forKey: key)
+    }
+
+    /// Tells the player. Stands aside while Infinity is on: Infinity only adds
+    /// songs while repeat is off, and turning repeat on would quietly stop it.
+    @MainActor static func apply() {
+        PlaybackEngine.shared.repeatsQueuedSongs = isOn && !InfinityQueue.shared.isOn
     }
 }
 

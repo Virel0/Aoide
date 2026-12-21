@@ -19,6 +19,13 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
   out (its Title readings and Title translation settings), and its search
   finds songs by either.
 
+### Changed
+- Repeat My Queue is now Repeat Automatically, and also turns Repeat on when
+  an album, a playlist, an artist's songs or a mix starts playing, not only
+  when songs are queued by hand. Turn Repeat off and it stays off until the
+  next one. It stands aside while Infinity is on, which only adds songs while
+  Repeat is off.
+
 ### Fixed
 - Downloads finish again. Since the move to Melete, a download that reached
   the phone was thrown away, because the app looked for the song's id in a

@@ -746,10 +746,43 @@ struct RepeatQueuedSongsTests {
 
         var asked = PlayQueue()
         asked.repeatsQueuedSongs = true
-        asked.load(makeTracks("a", "b", "c"))
-        #expect(asked.repeatMode == .off, "playing an album isn't queueing")
+        asked.load(makeTracks("a"))
+        #expect(asked.repeatMode == .off, "one song started alone isn't a queue")
         asked.append(makeTracks("x"))
         #expect(asked.repeatMode == .all)
+    }
+
+    @Test("an album or playlist starting turns repeat-all on, only when asked to")
+    func listTurnsOn() {
+        var queue = PlayQueue()
+        queue.load(makeTracks("a", "b", "c"))
+        #expect(queue.repeatMode == .off, "off unless the listener chose it")
+
+        var asked = PlayQueue()
+        asked.repeatsQueuedSongs = true
+        asked.load(makeTracks("a", "b", "c"), startingAt: 1)
+        #expect(asked.repeatMode == .all, "a song tapped in an album plays the album")
+        var whole = PlayQueue()
+        whole.repeatsQueuedSongs = true
+        whole.load(makeTracks("a", "b"), shuffled: true, repeatsWhole: true)
+        #expect(whole.repeatMode == .all)
+    }
+
+    @Test("repeat turned off during an album stays off; the next album turns it on again")
+    func listStaysOffUntilNext() {
+        var queue = PlayQueue()
+        queue.repeatsQueuedSongs = true
+        queue.load(makeTracks("a", "b"))
+        queue.repeatMode = .off
+        _ = queue.advanceAutomatically()
+        #expect(queue.repeatMode == .off)
+        #expect(queue.advanceAutomatically() == .ended, "the album ends as asked")
+
+        queue.load(makeTracks("c", "d"))
+        #expect(queue.repeatMode == .all)
+        queue.repeatMode = .one
+        queue.load(makeTracks("e", "f"))
+        #expect(queue.repeatMode == .one, "repeat-one is left as it is")
     }
 
     @Test("repeat turned off with songs still queued stays off; the next queue turns it on again")
