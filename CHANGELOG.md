@@ -9,6 +9,8 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+## [1.14 (16)] - 2026-12-21
+
 ### Added
 - Playlist pages, Heavy Rotation and the other smart playlists included, mark
   each downloaded song as album pages do, with the same control to download or
