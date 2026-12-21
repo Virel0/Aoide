@@ -125,6 +125,23 @@ struct LosslessConverterTests {
         }
     }
 
+    @Test("a file the converter can't open says which step refused it")
+    func saysWhichStep() throws {
+        let junk = scratch("junk.flac")
+        let out = scratch("junk-out.m4a")
+        defer { try? FileManager.default.removeItem(at: junk); try? FileManager.default.removeItem(at: out) }
+        try Data(repeating: 0x5A, count: 4096).write(to: junk)
+
+        do {
+            try LosslessConverter.convertFLAC(at: junk, to: out)
+            Issue.record("converted junk")
+        } catch let LosslessConverter.Failure.refused(step, at, _, _) {
+            #expect(step == "opening")
+            #expect(at == 0)
+        }
+        #expect(!FileManager.default.fileExists(atPath: out.path))
+    }
+
     @Test("the scratch name keeps the container's extension, and is recognisable afterwards")
     func scratchNaming() {
         let destination = URL(fileURLWithPath: "/tmp/Downloads/abc123.m4a")

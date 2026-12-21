@@ -14,6 +14,12 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
   each one works now (Melete 0.16 says so feature by feature), instead of
   whenever any of its AI is on. With an older Melete nothing changes.
 
+### Fixed
+- A downloaded FLAC the converter to Apple Lossless refuses is tried once,
+  not again at every launch: it stays FLAC, which plays, until it's
+  downloaded again. The reason in Settings now says which step refused it
+  and where in the file.
+
 ## [1.14 (16)] - 2026-12-21
 
 ### Added

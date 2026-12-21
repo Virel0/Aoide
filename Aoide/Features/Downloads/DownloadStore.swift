@@ -315,6 +315,7 @@ final class DownloadStore: NSObject {
             // Files still under the previous server's ids wait to be renamed
             // (`LegacyDownloads`) before anything is made from them under the old name.
             let current = { (trackId: String) in Int64(trackId) != nil }
+            ConversionFailures.keep(only: Array(files.values))
             for (trackId, url) in pendingFLAC where files[trackId] == url && current(trackId) {
                 convertIfFLAC(trackId, at: url)
             }
@@ -390,6 +391,11 @@ final class DownloadStore: NSObject {
     /// file is there. See ``LosslessConverter``.
     private func convertIfFLAC(_ trackId: String, at url: URL) {
         guard url.pathExtension.lowercased() == "flac", !conversionDistrusted else { return }
+        // Refused before, and unchanged since: it stays FLAC, which plays.
+        if let reason = ConversionFailures.reason(for: url) {
+            conversionFailures.append("\(title(of: trackId)): \(reason)")
+            return
+        }
         let target = Self.fileURL(for: trackId, extension: "m4a")
         conversionsPending += 1
         Task(priority: .utility) {
@@ -401,8 +407,8 @@ final class DownloadStore: NSObject {
                 // One file the converter cannot read is that file's problem, not
                 // the pipeline's: it stays FLAC and the rest carry on. Named, so
                 // the listener can say which one.
-                let title = DownloadIndex.shared.tracks.first { $0.id == trackId }?.name ?? trackId
-                conversionFailures.append("\(title): \(reason)")
+                ConversionFailures.record(url, reason: reason)
+                conversionFailures.append("\(title(of: trackId)): \(reason)")
                 return
             }
             // Adopted only once the player itself says it will open the result. A
@@ -425,6 +431,11 @@ final class DownloadStore: NSObject {
             conversionsDone += 1
             retire(url)
         }
+    }
+
+    /// A downloaded track's title, for a screen to name it by.
+    private func title(of trackId: String) -> String {
+        DownloadIndex.shared.tracks.first { $0.id == trackId }?.name ?? trackId
     }
 
     /// Deletes a superseded file — unless something is still going to play it.
