@@ -69,6 +69,9 @@ public struct MusicItem: Codable, Hashable, Identifiable, Sendable {
     /// A Commons portrait's author and licence, to show with it; nil for a
     /// picture of the artist's own.
     public var portraitCredit: PosterCredit?
+    /// Its names in Latin letters and in English, from Melete; nil when it
+    /// gave none.
+    public var readings: TitleReadings?
 
     public init(
         id: String,
@@ -93,7 +96,8 @@ public struct MusicItem: Codable, Hashable, Identifiable, Sendable {
         palette: [String]? = nil,
         releaseKind: ReleaseKind? = nil,
         portrait: String? = nil,
-        portraitCredit: PosterCredit? = nil
+        portraitCredit: PosterCredit? = nil,
+        readings: TitleReadings? = nil
     ) {
         self.id = id
         self.name = name
@@ -118,6 +122,7 @@ public struct MusicItem: Codable, Hashable, Identifiable, Sendable {
         self.releaseKind = releaseKind
         self.portrait = portrait
         self.portraitCredit = portraitCredit
+        self.readings = readings
     }
 
     /// The length in whole milliseconds, as the local store keeps it.
@@ -208,6 +213,13 @@ struct WireTrack: Decodable {
     let isrc: String?
     let liked: Bool?
     let artists: [Credit]?
+    /// Melete's title readings and translation; nil from a server without them.
+    let titleReading: String?
+    let titleEnglish: String?
+    let artistReading: String?
+    let artistEnglish: String?
+    let albumReading: String?
+    let albumEnglish: String?
 
     var item: MusicItem {
         let credits = (artists ?? []).map { NameIdPair(id: String($0.id), name: $0.name) }
@@ -227,7 +239,12 @@ struct WireTrack: Decodable {
             duration: seconds(durationSeconds),
             hasCover: true,
             liked: liked ?? false,
-            isrc: isrc
+            isrc: isrc,
+            readings: .of(
+                name: NameReading(latin: titleReading, english: titleEnglish),
+                artist: NameReading(latin: artistReading, english: artistEnglish),
+                album: NameReading(latin: albumReading, english: albumEnglish)
+            )
         )
     }
 }
@@ -251,6 +268,10 @@ struct WireAlbum: Decodable {
     /// The MusicBrainz release group's types, from Melete 0.8; nil before.
     let primaryType: String?
     let secondaryTypes: [String]?
+    let titleReading: String?
+    let titleEnglish: String?
+    let artistReading: String?
+    let artistEnglish: String?
 
     var item: MusicItem {
         MusicItem(
@@ -271,6 +292,10 @@ struct WireAlbum: Decodable {
             releaseKind: .of(
                 primaryType: primaryType, secondaryTypes: secondaryTypes ?? [],
                 compilation: compilation ?? false, tracks: tracks
+            ),
+            readings: .of(
+                name: NameReading(latin: titleReading, english: titleEnglish),
+                artist: NameReading(latin: artistReading, english: artistEnglish)
             )
         )
     }
@@ -289,11 +314,14 @@ struct WireArtist: Decodable {
     /// Melete 0.9 on; nil from an older server.
     let portrait: String?
     let portraitCredit: PosterCredit?
+    let nameReading: String?
+    let nameEnglish: String?
 
     var item: MusicItem {
         MusicItem(
             id: String(id), name: name, type: .musicArtist, childCount: albums,
-            portrait: portrait, portraitCredit: portrait == nil ? nil : portraitCredit
+            portrait: portrait, portraitCredit: portrait == nil ? nil : portraitCredit,
+            readings: .of(name: NameReading(latin: nameReading, english: nameEnglish))
         )
     }
 }

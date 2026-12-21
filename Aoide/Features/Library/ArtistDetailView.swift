@@ -78,6 +78,7 @@ struct ArtistDetailView: View {
             Text(artist.name)
                 .font(.title2.weight(.bold))
                 .multilineTextAlignment(.center)
+            NameReadingText((shown.readings ?? artist.readings)?.name, font: .subheadline)
 
             if !albums.isEmpty {
                 Text("\(albums.count) album\(albums.count == 1 ? "" : "s")".uppercased())

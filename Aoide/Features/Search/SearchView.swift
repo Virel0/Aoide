@@ -177,7 +177,10 @@ struct SearchView: View {
                                     cornerRadius: Design.Radius.round
                                 )
                                 .frame(width: 44, height: 44)
-                                Text(artist.name)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(artist.name)
+                                    NameReadingText(artist.readings?.name)
+                                }
                             }
                         }
                     }
@@ -229,8 +232,9 @@ struct SearchView: View {
                 .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.name).lineLimit(1)
+                NameReadingText(item.readings?.name)
                 if !item.subtitle.isEmpty {
-                    Text(item.subtitle)
+                    Text(item.subtitleWithReading)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

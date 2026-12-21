@@ -204,12 +204,14 @@ struct TrackListView: View {
                 Text(title)
                     .font(.title3.weight(.semibold))
                     .multilineTextAlignment(.center)
+                NameReadingText(artworkItem.readings?.name, font: .subheadline)
 
                 if let subtitle = subtitle ?? nonEmptySubtitle {
                     Text(subtitle)
                         .font(.title3)
                         .foregroundStyle(.tint)
                         .multilineTextAlignment(.center)
+                    NameReadingText(artworkItem.readings?.artist, font: .subheadline)
                 }
 
                 if let detail = detailLine {
@@ -412,8 +414,9 @@ struct TrackRow: View {
                 Text(track.name)
                     .lineLimit(1)
                     .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                NameReadingText(track.readings?.name)
                 if showsArtist, !track.subtitle.isEmpty {
-                    Text(track.subtitle)
+                    Text(track.subtitleWithReading)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
