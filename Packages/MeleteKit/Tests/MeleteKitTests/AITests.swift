@@ -103,6 +103,33 @@ struct AITests {
         #expect(try await older.aiAbout() == AIAbout(enabled: true, soundSearch: false))
     }
 
+    @Test("Melete 0.16's features say each music feature apart, and an older Melete's enabled stands for them")
+    func aboutFeatures() async throws {
+        let feature = { (on: Bool) -> [String: Any] in
+            ["available": on, "engine": on ? "local" : NSNull(), "device": false]
+        }
+        let answer = Fixture.json([
+            "enabled": true, "sound_search": false,
+            "features": [
+                "search": feature(true), "music_search": feature(false), "mixes": feature(true),
+                "sound_search": feature(true), "picks": feature(false),
+            ],
+        ])
+        let says = StubServer.client(host: "ai-features.test") { _, _ in (200, answer) }
+        let about = try await says.aiAbout()
+        #expect(about.enabled, "films by description are on")
+        #expect(!about.musicSearch, "but music by a sentence isn't")
+        #expect(about.mixes)
+        #expect(about.soundSearch, "features says it, whatever the older field says")
+        #expect(try await says.aiMixesAvailable())
+
+        let older = StubServer.client(host: "ai-features-older.test") { _, _ in
+            (200, Fixture.json(["enabled": true, "sound_search": true]))
+        }
+        let before = try await older.aiAbout()
+        #expect(before.musicSearch && before.mixes && before.soundSearch)
+    }
+
     @Test("songs that sound like a description come back as songs, nearest first")
     func soundingLike() async throws {
         let client = StubServer.client(host: "ai-sounds.test") { request, body in

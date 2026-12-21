@@ -34,10 +34,10 @@ final class SmartSearch {
         text.split(whereSeparator: \.isWhitespace).count >= 3
     }
 
-    /// Whether the server offers AI. Asked once; an answer that can't be had
-    /// (no signal) is a no for now and asked again next time.
+    /// Whether the server finds music by a sentence. Asked once; an answer that
+    /// can't be had (no signal) is a no for now and asked again next time.
     func isAvailable() async -> Bool {
-        await about()?.enabled ?? false
+        await about()?.musicSearch ?? false
     }
 
     /// Whether the server finds songs by how they sound (Melete's own AI,
@@ -66,7 +66,7 @@ final class SmartSearch {
         do {
             return try await client.songs(soundingLike: text)
         } catch let error as MeleteError where error.meansAIOff {
-            serverAI = serverAI.map { AIAbout(enabled: $0.enabled, soundSearch: false) }
+            serverAI?.soundSearch = false
             return []
         } catch is CancellationError {
             return []
@@ -89,7 +89,7 @@ final class SmartSearch {
         } catch let error as MeleteError where error.meansAIOff {
             // Off, or a Melete older than the music AI (404): the plain search
             // carries on alone, and the next launch asks again.
-            serverAI = serverAI.map { AIAbout(enabled: false, soundSearch: $0.soundSearch) }
+            serverAI?.musicSearch = false
             return nil
         } catch is CancellationError {
             return nil

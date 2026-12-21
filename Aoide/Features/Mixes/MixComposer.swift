@@ -43,7 +43,7 @@ final class MixComposer {
     /// the button, and making a mix then says what went wrong.
     func checkServer() async {
         do {
-            if try await !client.aiEnabled() { readiness = .unavailable(Self.aiOff) }
+            if try await !client.aiMixesAvailable() { readiness = .unavailable(Self.aiOff) }
         } catch let error as MeleteError where error.meansAIOff {
             readiness = .unavailable(Self.unavailable(error))
         } catch {
