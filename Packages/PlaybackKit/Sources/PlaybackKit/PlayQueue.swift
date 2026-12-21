@@ -60,9 +60,11 @@ public struct PlayQueue: Sendable {
 
     public var repeatMode: RepeatMode = .off
 
-    /// Turns repeat-all on when songs start to be queued by hand (Play Next or
-    /// Play Last with nothing queued by hand yet), so what was lined up plays
-    /// again. Repeat turned off after that stays off until the next queue.
+    /// Turns repeat-all on when a list of songs starts playing (an album, a
+    /// playlist, an artist's songs, a mix) and when songs start to be queued by
+    /// hand (Play Next or Play Last with nothing queued by hand yet), so what was
+    /// chosen plays again. Repeat turned off after that stays off until the next
+    /// list or queue. A single song started alone doesn't turn it on.
     public var repeatsQueuedSongs = false
 
     /// The entry playing started from: the song tapped, or the first of a list.
@@ -178,6 +180,7 @@ public struct PlayQueue: Sendable {
         }
         startEntryId = current?.id
         self.repeatsWhole = repeatsWhole
+        if repeatsQueuedSongs, repeatMode == .off, tracks.count > 1 { repeatMode = .all }
     }
 
     public mutating func clear() {

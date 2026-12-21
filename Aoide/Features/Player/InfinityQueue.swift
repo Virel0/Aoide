@@ -66,12 +66,14 @@ final class InfinityQueue: PlaybackReporter {
     func setOn(_ on: Bool) {
         isChosen = on
         UserDefaults.standard.set(on, forKey: Self.key)
+        RepeatQueuePreference.apply()
         if isOn { Task { await topUpIfNeeded() } }
     }
 
     /// Auto DJ was just switched on: the queue should start filling now rather
     /// than at the next track change.
     func autoDJChanged() {
+        RepeatQueuePreference.apply()
         if isOn { Task { await topUpIfNeeded() } }
     }
 
