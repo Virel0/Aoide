@@ -9,6 +9,11 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Changed
+- Search by Description and Mix from a Mood are offered only when Melete says
+  each one works now (Melete 0.16 says so feature by feature), instead of
+  whenever any of its AI is on. With an older Melete nothing changes.
+
 ## [1.14 (16)] - 2026-12-21
 
 ### Added
