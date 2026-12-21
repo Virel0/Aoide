@@ -13,9 +13,31 @@ import Foundation
 /// work too, but a downloaded file is kept forever and re-fetching every download
 /// to fix a gap is a worse deal than a few seconds of CPU per track.
 public enum LosslessConverter {
-    public enum Failure: Error, Equatable {
+    public enum Failure: Error, Equatable, LocalizedError {
         case notFLAC
         case unreadable
+        /// A step AVFoundation refused, with where in the file it got to and its
+        /// own words. Its errors often say nothing ("The operation couldn't be
+        /// completed"), so the step and the place are what tell one cause from another.
+        case refused(step: String, at: Int64, of: Int64, reason: String)
+
+        public var errorDescription: String? {
+            switch self {
+            case .notFLAC: "not FLAC"
+            case .unreadable: "unreadable"
+            case let .refused(step, at, of, reason): "\(step) at sample \(at) of \(of): \(reason)"
+            }
+        }
+    }
+
+    /// `body`, with a refusal said as which step and where.
+    private static func step<T>(_ name: String, at: Int64, of: Int64, _ body: () throws -> T) throws -> T {
+        do {
+            return try body()
+        } catch {
+            let ns = error as NSError
+            throw Failure.refused(step: name, at: at, of: of, reason: "\(ns.localizedDescription) [\(ns.domain) \(ns.code)]")
+        }
     }
 
     /// Frames read and written per pass. Large enough that a track is a few dozen
@@ -57,7 +79,7 @@ public enum LosslessConverter {
     }
 
     private static func write(_ source: URL, to destination: URL) throws {
-        let probe = try AVAudioFile(forReading: source)
+        let probe = try step("opening", at: 0, of: 0) { try AVAudioFile(forReading: source) }
         let description = probe.fileFormat.streamDescription.pointee
         guard description.mFormatID == kAudioFormatFLAC else { throw Failure.notFLAC }
         let depth = bitDepth(of: description)
@@ -66,7 +88,10 @@ public enum LosslessConverter {
         // down cost one bit of the lowest place on the way — measured, not
         // theorised — which is not "lossless" by any definition worth the name.
         let pcm: AVAudioCommonFormat = depth == 16 ? .pcmFormatInt16 : .pcmFormatInt32
-        let input = try AVAudioFile(forReading: source, commonFormat: pcm, interleaved: false)
+        let input = try step("opening to decode", at: 0, of: 0) {
+            try AVAudioFile(forReading: source, commonFormat: pcm, interleaved: false)
+        }
+        let length = input.length
 
         let settings: [String: Any] = [
             AVFormatIDKey: kAudioFormatAppleLossless,
@@ -78,21 +103,19 @@ public enum LosslessConverter {
         ]
 
         try? FileManager.default.removeItem(at: destination)
-        let output = try AVAudioFile(
-            forWriting: destination,
-            settings: settings,
-            commonFormat: pcm,
-            interleaved: false
-        )
+        let output = try step("creating the Apple Lossless file", at: 0, of: length) {
+            try AVAudioFile(forWriting: destination, settings: settings, commonFormat: pcm, interleaved: false)
+        }
 
         guard let buffer = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: framesPerPass) else {
             throw Failure.unreadable
         }
 
-        while input.framePosition < input.length {
-            try input.read(into: buffer, frameCount: framesPerPass)
+        while input.framePosition < length {
+            let at = input.framePosition
+            try step("reading", at: at, of: length) { try input.read(into: buffer, frameCount: framesPerPass) }
             guard buffer.frameLength > 0 else { break }
-            try output.write(from: buffer)
+            try step("writing", at: at, of: length) { try output.write(from: buffer) }
         }
     }
 
