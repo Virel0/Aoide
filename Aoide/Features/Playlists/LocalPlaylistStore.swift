@@ -437,10 +437,24 @@ final class LocalPlaylistStore {
         do {
             for item in try await client.items(ids: ids) { byId[item.id] = item }
         } catch {
-            log.debug("Playlist resolve failed: \(error.localizedDescription, privacy: .public)")
-            return ([:], "Couldn't reach your server. Showing what's saved on this device.")
+            // An error, so it's in the diagnostics: "couldn't reach" on screen
+            // and nothing in the log left no way to tell why.
+            if !(error is CancellationError) {
+                log.error("Playlist songs couldn't be loaded: \(error.localizedDescription, privacy: .public)")
+            }
+            return ([:], Self.offlineMessage(for: error))
         }
         return (byId, nil)
+    }
+
+    /// Only a server that couldn't be reached is said not to be; one that
+    /// answered with an error is said to have.
+    private static func offlineMessage(for error: any Error) -> String {
+        let saved = "Showing what's saved on this device."
+        guard let error = error as? MeleteError, !error.isUnreachable else {
+            return "Couldn't reach your server. \(saved)"
+        }
+        return "Your server couldn't send these songs: \(error.localizedDescription) \(saved)"
     }
 
     /// One row per entry, from whichever source has the track: the server first,

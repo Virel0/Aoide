@@ -15,6 +15,11 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
   whenever any of its AI is on. With an older Melete nothing changes.
 
 ### Fixed
+- A playlist opened while your server can't be reached loads by itself once it
+  can, within seconds or as soon as the VPN comes up, instead of staying on
+  "Couldn't reach your server" until you pulled down or left. Its songs aren't
+  counted as missing meanwhile, a server that answers with an error is said to
+  have, and the reason is in the diagnostics.
 - A downloaded FLAC the converter to Apple Lossless refuses is tried once,
   not again at every launch: it stays FLAC, which plays, until it's
   downloaded again. The reason in Settings now says which step refused it
