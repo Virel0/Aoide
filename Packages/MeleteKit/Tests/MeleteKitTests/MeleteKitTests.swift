@@ -137,6 +137,18 @@ struct RequestTests {
     }
 }
 
+@Suite("What went wrong")
+struct MeleteErrorTests {
+    @Test("only a server that gave no answer is unreachable")
+    func unreachable() {
+        #expect(MeleteError.transport("The request timed out.").isUnreachable)
+        for answered: MeleteError in [
+            .unauthorized, .forbidden, .notFound(path: "a"), .http(status: 500, path: "a", detail: nil),
+            .decoding(path: "a", underlying: "b"),
+        ] { #expect(!answered.isUnreachable) }
+    }
+}
+
 // MARK: - Decoding
 
 @Suite("Decoding Melete's answers")

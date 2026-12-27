@@ -23,6 +23,9 @@ struct LocalPlaylistDetailView: View {
     @State private var downloads = DownloadStore.shared
 
     @State private var contents = PlaylistContents()
+    /// Counts loads, so one still waiting on an address that doesn't answer
+    /// can't overwrite a later one that got through.
+    @State private var loads = 0
     /// The row this screen believes it is showing. Held apart from `playlist` so a rename
     /// or a rule change made here is reflected without going back and in again.
     @State private var current: Playlist
@@ -108,6 +111,7 @@ struct LocalPlaylistDetailView: View {
             if case .finished = state, current.isSmart { Task { await load() } }
         }
         .refreshable { await load() }
+        .retryWhileOffline(contents.offlineMessage != nil) { await load() }
         // Another device's edits to this very playlist have just been written under it.
         // Nothing observes those tables, and this screen can be open across a
         // background-and-return, so it would keep drawing rows that are no longer there.
@@ -314,7 +318,8 @@ struct LocalPlaylistDetailView: View {
         if let formatted = contents.totalDuration.approximateDescription {
             parts.append(formatted)
         }
-        if contents.unplayableCount > 0 {
+        // Out of reach isn't missing: the message below says which it is.
+        if contents.unplayableCount > 0, contents.offlineMessage == nil {
             parts.append("\(contents.unplayableCount) missing")
         }
         if contents.waitingCount > 0 {
@@ -440,8 +445,13 @@ struct LocalPlaylistDetailView: View {
     // MARK: - Editing
 
     private func load() async {
+        loads += 1
+        let mine = loads
         contents.isLoading = contents.tracks.isEmpty
-        contents = await playlists.contents(of: current)
+        let loaded = await playlists.contents(of: current)
+        // Left while it loaded: the request was cancelled, not refused.
+        guard mine == loads, !Task.isCancelled else { return }
+        contents = loaded
     }
 
     private var moveAction: ((IndexSet, Int) -> Void)? {

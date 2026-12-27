@@ -23,6 +23,11 @@ public enum MeleteError: Error, Equatable, Sendable {
     case decoding(path: String, underlying: String)
     case transport(String)
     case notSignedIn
+
+    /// Whether no answer came from the server at all, rather than one that said no.
+    public var isUnreachable: Bool {
+        if case .transport = self { true } else { false }
+    }
 }
 
 extension MeleteError: LocalizedError {
