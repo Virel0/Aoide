@@ -15,6 +15,9 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
   whenever any of its AI is on. With an older Melete nothing changes.
 
 ### Fixed
+- Looking music up to ask for it shows songs, albums and artists as each comes.
+  When MusicBrainz is too busy for one of them, the others stay and Try Again
+  asks only for what's missing, instead of losing all three to an error.
 - A playlist opened while your server can't be reached loads by itself once it
   can, within seconds or as soon as the VPN comes up, instead of staying on
   "Couldn't reach your server" until you pulled down or left. Its songs aren't

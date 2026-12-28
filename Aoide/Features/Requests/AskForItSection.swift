@@ -16,7 +16,8 @@ import SwiftUI
 struct AskForItSection: View {
     let term: String
 
-    @State private var found: [RequestKind: [RequestCandidate]]?
+    /// What each group's lookup found, as it comes; one that failed isn't here.
+    @State private var found: [RequestKind: [RequestCandidate]] = [:]
     @State private var isLooking = false
     @State private var problem: String?
     /// The groups showing all their rows.
@@ -37,23 +38,23 @@ struct AskForItSection: View {
 
     var body: some View {
         Section {
-            if let found {
-                if found.values.allSatisfy(\.isEmpty) {
-                    Text("MusicBrainz has nothing by that name.")
-                        .foregroundStyle(.secondary)
-                }
-            } else if isLooking {
+            if isLooking {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text("Looking it up on MusicBrainz…").foregroundStyle(.secondary)
                 }
-            } else {
+            } else if let problem {
+                Text(problem).font(.footnote).foregroundStyle(.red)
+                Button("Try Again", systemImage: "arrow.clockwise") {
+                    Task { await lookUp() }
+                }
+            } else if found.isEmpty {
                 Button("Not in your library? Look it up to ask for it", systemImage: "plus.magnifyingglass") {
                     Task { await lookUp() }
                 }
-            }
-            if let problem {
-                Text(problem).font(.footnote).foregroundStyle(.red)
+            } else if found.values.allSatisfy(\.isEmpty) {
+                Text("MusicBrainz has nothing by that name.")
+                    .foregroundStyle(.secondary)
             }
         } header: {
             Text("Ask for It")
@@ -65,11 +66,9 @@ struct AskForItSection: View {
             }
             .environment(playlists)
         }
-        if let found {
-            ForEach(Self.order, id: \.self) { kind in
-                if let candidates = found[kind], !candidates.isEmpty {
-                    group(kind, candidates)
-                }
+        ForEach(Self.order, id: \.self) { kind in
+            if let candidates = found[kind], !candidates.isEmpty {
+                group(kind, candidates)
             }
         }
     }
@@ -200,20 +199,42 @@ struct AskForItSection: View {
         return detail
     }
 
+    /// Looks up the groups not found yet, all at once. Each shows as soon as it
+    /// comes, and one that fails leaves the others: trying again asks only for it.
     private func lookUp() async {
         guard let client = AppSession.shared.client else { return }
         isLooking = true
         problem = nil
         defer { isLooking = false }
-        do {
-            async let songs = client.requestSearch(.song, words: term)
-            async let albums = client.requestSearch(.album, words: term)
-            async let artists = client.requestSearch(.artist, words: term)
-            found = try await [.song: songs, .album: albums, .artist: artists]
-        } catch MeleteError.http(status: 409, _, _) {
-            problem = "Your server can't look music up: MusicBrainz is off in its settings."
-        } catch {
-            problem = (error as? MeleteError)?.errorDescription ?? error.localizedDescription
+        let words = term
+        await withTaskGroup(of: (RequestKind, Result<[RequestCandidate], any Error>).self) { lookups in
+            for kind in Self.order where found[kind] == nil {
+                lookups.addTask {
+                    do {
+                        return (kind, .success(try await client.requestSearch(kind, words: words)))
+                    } catch {
+                        return (kind, .failure(error))
+                    }
+                }
+            }
+            for await (kind, result) in lookups {
+                switch result {
+                case .success(let candidates): found[kind] = candidates
+                case .failure(let error): problem = Self.why(error)
+                }
+            }
+        }
+    }
+
+    /// Why a lookup failed, in words.
+    private static func why(_ error: any Error) -> String {
+        switch error {
+        case MeleteError.http(status: 409, _, _):
+            "Your server can't look music up: MusicBrainz is off in its settings."
+        case MeleteError.http(status: 502, _, _):
+            "MusicBrainz is busy, so not everything could be looked up."
+        default:
+            (error as? MeleteError)?.errorDescription ?? error.localizedDescription
         }
     }
 
