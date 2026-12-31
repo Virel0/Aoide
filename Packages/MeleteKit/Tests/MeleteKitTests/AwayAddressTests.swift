@@ -131,6 +131,48 @@ struct AwayAddressTests {
         #expect(TwoAddresses.asked(away) == 3, "the look, then the GET again")
     }
 
+    @Test("a request dropped for a moment is sent again at the same address, once it answers")
+    func sentAgainWhereItWas() async throws {
+        let usual = usualAddress("dropped.example"), away = awayAddress(8111)
+        let (client, chooser) = setUp(usual: usual, away: away)
+        chooser.watchFailures()
+        defer { chooser.stop() }
+        client.route.useAway(true)
+        TwoAddresses.set(usual, .unreachable)
+
+        TwoAddresses.set(away, .failsOnce(.networkConnectionLost))
+        _ = try await client.send(client.request("GET", path: "api/v1/me"), path: "api/v1/me")
+        #expect(client.route.current == away)
+        #expect(TwoAddresses.asked(away) == 3, "the request, the look, the request again")
+
+        TwoAddresses.set(away, .failsOnce(.networkConnectionLost))
+        _ = try await client.send(client.request("GET", path: "api/v1/me"), path: "api/v1/me")
+        #expect(TwoAddresses.asked(away) == 5, "it answered a moment ago: sent again without a look")
+
+        TwoAddresses.set(away, .failsOnce(.networkConnectionLost))
+        let post = client.request("POST", path: "api/v1/requests")
+        await #expect(throws: MeleteError.self) { try await client.send(post, path: "api/v1/requests") }
+        #expect(TwoAddresses.asked(away) == 6, "the POST may have arrived: not sent again")
+
+        TwoAddresses.set(away, .failsOnce(.cannotConnectToHost))
+        _ = try await client.send(post, path: "api/v1/requests")
+        #expect(TwoAddresses.asked(away) == 8, "this POST never left: sent again")
+    }
+
+    @Test("a request isn't sent again while nothing answers")
+    func notSentAgainUnanswered() async {
+        let usual = usualAddress("silent.example"), away = awayAddress(8112)
+        let (client, chooser) = setUp(usual: usual, away: away)
+        chooser.watchFailures()
+        defer { chooser.stop() }
+        client.route.useAway(true)
+        TwoAddresses.set(usual, .unreachable)
+        TwoAddresses.set(away, .unreachable)
+        let read = client.request("GET", path: "api/v1/me")
+        await #expect(throws: MeleteError.self) { try await client.send(read, path: "api/v1/me") }
+        #expect(TwoAddresses.asked(away) == 2, "the request and the look")
+    }
+
     @Test("neither answering keeps the route where it was")
     func neitherAnswers() async {
         let usual = usualAddress("neither.example"), away = awayAddress(8106)
