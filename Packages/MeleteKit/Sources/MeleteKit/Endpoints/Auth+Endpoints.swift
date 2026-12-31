@@ -44,9 +44,19 @@ extension MeleteClient {
 
     /// Starts Quick Connect: show the code, then ``pollQuickConnect(secret:)``
     /// every few seconds until someone approves it in Melete's web UI.
-    public func startQuickConnect() async throws -> QuickConnectCode {
-        struct Body: Encodable { let deviceName: String }
-        return try await post(path: "api/v1/auth/quick-connect", body: Body(deviceName: device.signInName))
+    ///
+    /// With `username`, who's signing in, Melete 0.17 also shows this device to them
+    /// where they're signed in, to let in without typing the code, when it asks from
+    /// home or through their own tunnel device. The answer never says whether it did.
+    public func startQuickConnect(username: String? = nil) async throws -> QuickConnectCode {
+        struct Body: Encodable {
+            let deviceName: String
+            let username: String?
+        }
+        let name = username?.trimmingCharacters(in: .whitespaces)
+        return try await post(path: "api/v1/auth/quick-connect", body: Body(
+            deviceName: device.signInName, username: name.flatMap { $0.isEmpty ? nil : $0 }
+        ))
     }
 
     /// Asks once whether the code was approved: the session once it was (and only

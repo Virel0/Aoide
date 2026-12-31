@@ -9,7 +9,22 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
 
 ## [Unreleased]
 
+### Added
+- Replay also shows when you listen (by hour of the day, and by day or month),
+  your top genres, the artists you heard for the first time and a listening age.
+  Melete 0.17 works these out from every device's listens; with an older Melete,
+  or without it, Replay is as before.
+- Asking for music uses Melete 0.17's quicker search where the server has it on:
+  the best known come first and typos are forgiven. Not here? Look Further
+  searches the fuller catalogue. An artist or album Melete can't place yet is
+  kept and listed in Requests as still being looked up, where a swipe takes it
+  back.
+- A request that waits although yours are approved by themselves says why.
+- Type your username before Sign In with Quick Connect and, at home, Melete 0.17
+  shows this iPhone where you're signed in, to let in without typing the code.
+
 ### Changed
+- Looking music up to ask for it no longer names the catalogue it comes from.
 - Search by Description and Mix from a Mood are offered only when Melete says
   each one works now (Melete 0.16 says so feature by feature), instead of
   whenever any of its AI is on. With an older Melete nothing changes.

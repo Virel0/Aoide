@@ -3,10 +3,12 @@ import SwiftUI
 
 /// Music this listener has asked Melete for, newest first, with where each stands
 /// (waiting, declined and why, or how it's getting on, kept up to date
-/// while the screen is open) and Withdraw for one still waiting; then the
-/// playlists asked for song by song. Asking happens in Search and Import.
+/// while the screen is open) and Withdraw for one still waiting; above them what
+/// Melete is still looking up before it can ask, and below them the playlists
+/// asked for song by song. Asking happens in Search and Import.
 struct RequestsView: View {
     @State private var requests: [MusicRequest] = []
+    @State private var lookedUp: [RequestLookedUp] = []
     @State private var imports: [PlaylistImportSummary] = []
     @State private var isLoading = true
     @State private var errorMessage: String?
@@ -16,6 +18,14 @@ struct RequestsView: View {
         List {
             if let problem {
                 Text(problem).font(.footnote).foregroundStyle(.red)
+            }
+            ForEach(lookedUp) { wish in
+                LookedUpRow(wish: wish)
+                    .swipeActions {
+                        Button("Take Back", role: .destructive) {
+                            Task { await takeBack(wish) }
+                        }
+                    }
             }
             ForEach(requests) { request in
                 RequestRow(request: request)
@@ -51,7 +61,7 @@ struct RequestsView: View {
                 ProgressView()
             } else if let errorMessage {
                 ErrorRow(message: errorMessage) { Task { await load() } }
-            } else if requests.isEmpty && imports.isEmpty {
+            } else if requests.isEmpty && lookedUp.isEmpty && imports.isEmpty {
                 ContentUnavailableView(
                     "Nothing Asked For",
                     systemImage: "plus.magnifyingglass",
@@ -78,6 +88,7 @@ struct RequestsView: View {
         } catch {
             errorMessage = (error as? MeleteError)?.errorDescription ?? error.localizedDescription
         }
+        lookedUp = (try? await client.requestsLookedUp()) ?? lookedUp
         // A server without imports still lists its requests.
         imports = (try? await client.playlistImports()) ?? imports
         isLoading = false
@@ -90,6 +101,10 @@ struct RequestsView: View {
             do {
                 try await client.followRequests { live in
                     requests = MusicRequest.merging(live, over: requests)
+                    // One looked up leaves that list as it becomes a request.
+                    if !lookedUp.isEmpty {
+                        Task { lookedUp = (try? await client.requestsLookedUp()) ?? lookedUp }
+                    }
                 }
             } catch is CancellationError {
                 return
@@ -122,6 +137,36 @@ struct RequestsView: View {
     }
 }
 
+private extension RequestsView {
+    func takeBack(_ wish: RequestLookedUp) async {
+        guard let client = AppSession.shared.client else { return }
+        problem = nil
+        do {
+            try await client.takeBackLookedUp(id: wish.id)
+        } catch {
+            problem = "Couldn't take back \(wish.title): it may have been asked for by now."
+        }
+        await load()
+    }
+}
+
+/// Something asked for that Melete is still looking up, or gave up on.
+private struct LookedUpRow: View {
+    let wish: RequestLookedUp
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(wish.title)
+            Text(([wish.kind.word, wish.artist] as [String?]).compactMap { $0 }.joined(separator: " · "))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Text(wish.standing)
+                .font(.footnote)
+                .foregroundStyle(wish.state == .givenUp ? AnyShapeStyle(.red) : AnyShapeStyle(.tint))
+        }
+    }
+}
+
 /// One request: what it is, where it stands, and the finer points.
 private struct RequestRow: View {
     let request: MusicRequest
@@ -136,6 +181,11 @@ private struct RequestRow: View {
             Text(request.standing)
                 .font(.footnote)
                 .foregroundStyle(.tint)
+            if request.state == .requested, let why = request.waitsBecause {
+                Text("Not approved by itself: \(why)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             // Once a minute, so "2 minutes ago" stays true.
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 if let detail = request.detail(now: context.date) {

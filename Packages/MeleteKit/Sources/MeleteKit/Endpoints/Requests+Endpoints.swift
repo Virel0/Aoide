@@ -13,33 +13,80 @@ extension MeleteClient {
         ])
     }
 
-    /// Asks for `candidate`: approved at once for an admin, or a user whose
-    /// requests go straight through; otherwise it waits for an admin. HTTP 409 when
-    /// it's been asked for already.
-    public func askFor(_ candidate: RequestCandidate) async throws -> MusicRequest {
-        // Only the id of its own kind: another kind's is refused.
-        var body: [String: String?] = ["kind": candidate.kind.rawValue]
-        switch candidate.kind {
-        case .artist: body["mb_artist_id"] = candidate.mbArtistId
-        case .album: body["mb_release_group_id"] = candidate.mbReleaseGroupId
-        case .song, .other: body["mb_recording_id"] = candidate.mbRecordingId
+    /// Artists, albums or songs matching `words`, the best known first where the
+    /// server has its quicker catalogue on, which forgives typos; else as
+    /// ``requestSearch(_:words:)``, as from servers before 0.17.
+    public func musicSearch(_ kind: RequestKind, words: String) async throws -> MusicSearch {
+        struct Wire: Decodable {
+            let source: String
+            let musicbrainz: Bool
+            let results: [RequestCandidate]
         }
-        return try await ask(body)
+        do {
+            let found: Wire = try await get(path: "api/v1/requests/search/music", query: [
+                URLQueryItem(name: "kind", value: kind.rawValue),
+                URLQueryItem(name: "q", value: words.trimmingCharacters(in: .whitespaces)),
+            ])
+            return MusicSearch(
+                results: found.results, canLookFurther: found.musicbrainz && found.source != "MusicBrainz"
+            )
+        } catch MeleteError.notFound, MeleteError.http(status: 405, _, _) {
+            return MusicSearch(results: try await requestSearch(kind, words: words), canLookFurther: false)
+        }
+    }
+
+    /// Asks for `candidate`: approved at once for an admin, or a user whose
+    /// requests go straight through; otherwise it waits for an admin. An artist or
+    /// album may first have to be looked up in the background. HTTP 409 when it's
+    /// been asked for already.
+    public func askFor(_ candidate: RequestCandidate) async throws -> AskedFor {
+        // Only the id of its own kind, or the one it was found by: others are refused.
+        var body = NewRequest(kind: candidate.kind)
+        switch (candidate.deezerId, candidate.kind) {
+        case (let id?, _): body.deezerId = id
+        case (nil, .artist): body.mbArtistId = candidate.mbArtistId
+        case (nil, .album): body.mbReleaseGroupId = candidate.mbReleaseGroupId
+        case (nil, .song), (nil, .other): body.mbRecordingId = candidate.mbRecordingId
+        }
+        let (data, status) = try await ask(body)
+        if status == 202 { return .lookingUp(try decode(RequestLookedUp.self, from: data, path: Self.requestsPath)) }
+        return .request(try decode(MusicRequest.self, from: data, path: Self.requestsPath))
     }
 
     /// Asks for a song For You suggested, by its recording, as a search's song is
     /// asked for. HTTP 409 when it's been asked for already.
     public func askFor(_ song: ForYouSong) async throws -> MusicRequest {
-        try await ask(["kind": RequestKind.song.rawValue, "mb_recording_id": song.mbRecordingId])
+        let (data, _) = try await ask(NewRequest(kind: .song, mbRecordingId: song.mbRecordingId))
+        return try decode(MusicRequest.self, from: data, path: Self.requestsPath)
     }
 
-    private func ask(_ body: [String: String?]) async throws -> MusicRequest {
-        let path = "api/v1/requests"
-        var request = request("POST", path: path)
-        request.httpBody = try JSONEncoder().encode(body)
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let data = try await send(request, path: path)
-        return try decode(MusicRequest.self, from: data, path: path)
+    private static let requestsPath = "api/v1/requests"
+
+    private struct NewRequest: Encodable {
+        let kind: RequestKind
+        var mbArtistId: String?
+        var mbReleaseGroupId: String?
+        var mbRecordingId: String?
+        var deezerId: Int64?
+    }
+
+    private func ask(_ body: NewRequest) async throws -> (data: Data, status: Int) {
+        try await sendWithStatus(jsonRequest("POST", path: Self.requestsPath, body: body), path: Self.requestsPath)
+    }
+
+    /// What this user asked for that's still being looked up, or was given up,
+    /// newest first. None from servers before 0.17.
+    public func requestsLookedUp() async throws -> [RequestLookedUp] {
+        do {
+            return try await get(path: "api/v1/requests/looking-up")
+        } catch MeleteError.notFound, MeleteError.http(status: 405, _, _) {
+            return []
+        }
+    }
+
+    /// Takes something off ``requestsLookedUp()``, so it isn't asked for.
+    public func takeBackLookedUp(id: Int64) async throws {
+        try await sendIgnoringResponse("DELETE", path: "api/v1/requests/looking-up/\(id)")
     }
 
     /// This user's music requests, newest first (the latest 200).

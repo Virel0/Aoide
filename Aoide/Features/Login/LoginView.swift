@@ -119,7 +119,11 @@ struct LoginView: View {
                 .frame(maxWidth: .infinity)
                 .disabled(!hasServer || isConnecting)
         } footer: {
-            Text("Quick Connect signs in without a password: approve the code it shows in Melete's web UI, on a device that's signed in.")
+            Text("""
+                Quick Connect signs in without a password: approve the code it shows in Melete's web UI, on a \
+                device that's signed in. Enter your username first and, at home, Melete can show this device \
+                there for you to let in without typing the code.
+                """)
         }
     }
 
@@ -174,8 +178,9 @@ struct LoginView: View {
             Text("Quick Connect")
         } footer: {
             Text("""
-                In Melete's web UI, open Quick Connect and enter this code. It works for five minutes; \
-                this screen signs in once it's approved.
+                In Melete's web UI, let this device in if it's shown at the top of the page, or open \
+                "Sign in a device" and enter this code. It works for five minutes; this screen signs in once \
+                it's approved.
                 """)
         }
     }
@@ -235,14 +240,14 @@ struct LoginView: View {
         focusedField = nil
         isConnecting = true
         errorMessage = nil
-        let address = serverAddress
+        let (address, name) = (serverAddress, username)
         quickConnect = Task {
             defer {
                 isConnecting = false
                 quickCode = nil
             }
             do {
-                let (client, code) = try await session.startQuickConnect(serverAddress: address)
+                let (client, code) = try await session.startQuickConnect(serverAddress: address, username: name)
                 quickCode = code.code
                 while !Task.isCancelled {
                     try await Task.sleep(for: Self.pollEvery)

@@ -1,13 +1,15 @@
 import CurationKit
 import MeleteKit
+import OSLog
 import SwiftUI
 
 /// Your listening, as a story: this month, this year, or all of it.
 ///
 /// Apple calls its version Replay and Spotify calls its Wrapped; the brief calls
 /// them identity objects. Ours is nearly free, because the play history is already
-/// on this device and already honest about skips — and it never leaves the phone
-/// to be computed.
+/// on this device and already honest about skips. When and what kind of music, and
+/// who was new, come from Melete, which knows every song's genres and every device's
+/// listens; without it, or from one before 0.17, those parts aren't there.
 struct ReplayView: View {
     enum Period: String, CaseIterable, Identifiable {
         case month = "This Month"
@@ -32,6 +34,7 @@ struct ReplayView: View {
     @State private var period: Period = .year
     @State private var recap: Recap?
     @State private var topTracks: [MusicItem] = []
+    @State private var stats: ListeningStats?
     @State private var isLoading = true
 
     var body: some View {
@@ -48,6 +51,7 @@ struct ReplayView: View {
                     if !topTracks.isEmpty { tracks }
                     if !recap.topArtists.isEmpty { artists(recap) }
                     if !recap.topAlbums.isEmpty { albums(recap) }
+                    if let stats { ListeningStatsSections(stats: stats, period: period) }
                     if recap.unattributedPlays > 0 {
                         Text("\(recap.unattributedPlays) plays were of songs this device no longer knows, and count only in the totals.")
                             .font(.footnote)
@@ -71,6 +75,7 @@ struct ReplayView: View {
         .appBackground()
         .navigationTitle("Replay")
         .task(id: period) { await load() }
+        .task(id: period) { await loadStats() }
     }
 
     // MARK: - Sections
@@ -157,6 +162,21 @@ struct ReplayView: View {
 
     // MARK: - Loading
 
+    private func loadStats() async {
+        stats = nil
+        guard let client = AppSession.shared.client else { return }
+        let from = period == .all ? nil : Date(timeIntervalSince1970: Double(period.from) / 1000)
+        do {
+            let found = try await client.listeningStats(from: from)
+            guard !Task.isCancelled else { return }
+            stats = found
+        } catch is CancellationError {
+            return
+        } catch {
+            Self.log.info("No listening stats from the server: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     private func load() async {
         isLoading = true
         defer { isLoading = false }
@@ -171,6 +191,8 @@ struct ReplayView: View {
         // In rank order, not the server's.
         topTracks = ids.compactMap { byId[$0] }
     }
+
+    private static let log = Logger(subsystem: AppIdentity.bundle, category: "replay")
 
     private static let dayFormatter: DateFormatter = {
         let formatter = DateFormatter()

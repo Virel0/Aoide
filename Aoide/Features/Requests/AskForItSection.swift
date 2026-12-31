@@ -3,21 +3,26 @@ import MeleteKit
 import SwiftUI
 
 /// Asking for what the library doesn't have, at the foot of Search's results: the
-/// words looked up on MusicBrainz through Melete, in groups (songs, albums,
+/// words looked up through Melete, in groups (songs, albums,
 /// artists), each showing its best few with the rest a tap away. A row says what
 /// it is and who by, with its cover or portrait where the server gives one (an
 /// artist's portrait with its author and licence), and is marked in the library,
 /// wanted or asked for already, else has Ask. A song not in the library can go in a playlist straight away,
 /// waiting there until it arrives.
 ///
-/// Looked up only when asked: MusicBrainz is slow and the server paces it, and a
-/// lookup at every pause in typing would be both. Give it `.id(term)` so a new
+/// Looked up only when asked: the catalogue behind it can be slow and the server
+/// paces it, and a lookup at every pause in typing would be both. Where Melete has
+/// a quicker catalogue on, that one answers, and "Look Further" asks the fuller one. Give it `.id(term)` so a new
 /// term starts afresh.
 struct AskForItSection: View {
     let term: String
 
     /// What each group's lookup found, as it comes; one that failed isn't here.
     @State private var found: [RequestKind: [RequestCandidate]] = [:]
+    /// The quicker catalogue answered, and the fuller one may have more.
+    @State private var canLookFurther = false
+    /// Asking the fuller catalogue, by the listener's wish.
+    @State private var isFurther = false
     @State private var isLooking = false
     @State private var problem: String?
     /// The groups showing all their rows.
@@ -41,7 +46,7 @@ struct AskForItSection: View {
             if isLooking {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("Looking it up on MusicBrainz…").foregroundStyle(.secondary)
+                    Text("Looking it up…").foregroundStyle(.secondary)
                 }
             } else if let problem {
                 Text(problem).font(.footnote).foregroundStyle(.red)
@@ -53,7 +58,7 @@ struct AskForItSection: View {
                     Task { await lookUp() }
                 }
             } else if found.values.allSatisfy(\.isEmpty) {
-                Text("MusicBrainz has nothing by that name.")
+                Text("Nothing found by that name.")
                     .foregroundStyle(.secondary)
             }
         } header: {
@@ -69,6 +74,13 @@ struct AskForItSection: View {
         ForEach(Self.order, id: \.self) { kind in
             if let candidates = found[kind], !candidates.isEmpty {
                 group(kind, candidates)
+            }
+        }
+        if canLookFurther, !isLooking {
+            Section {
+                Button("Not here? Look Further", systemImage: "magnifyingglass") {
+                    Task { await lookFurther() }
+                }
             }
         }
     }
@@ -139,7 +151,7 @@ struct AskForItSection: View {
     /// A song the library lacks that can be asked for, or has been.
     private static func canWait(_ candidate: RequestCandidate) -> Bool {
         candidate.kind == .song && !candidate.inLibrary
-            && (candidate.mbRecordingId != nil || candidate.requested != nil)
+            && (candidate.mbRecordingId != nil || candidate.deezerId != nil || candidate.requested != nil)
     }
 
     @ViewBuilder
@@ -175,9 +187,9 @@ struct AskForItSection: View {
 
     private static func heading(_ kind: RequestKind) -> String {
         switch kind {
-        case .song: "Songs on MusicBrainz"
-        case .album: "Albums on MusicBrainz"
-        case .artist, .other: "Artists on MusicBrainz"
+        case .song: "Songs"
+        case .album: "Albums"
+        case .artist, .other: "Artists"
         }
     }
 
@@ -199,6 +211,15 @@ struct AskForItSection: View {
         return detail
     }
 
+    /// Starts again in the fuller catalogue, which has what the quicker one lacks.
+    private func lookFurther() async {
+        isFurther = true
+        canLookFurther = false
+        found = [:]
+        expanded = []
+        await lookUp()
+    }
+
     /// Looks up the groups not found yet, all at once. Each shows as soon as it
     /// comes, and one that fails leaves the others: trying again asks only for it.
     private func lookUp() async {
@@ -207,11 +228,12 @@ struct AskForItSection: View {
         problem = nil
         defer { isLooking = false }
         let words = term
-        await withTaskGroup(of: (RequestKind, Result<[RequestCandidate], any Error>).self) { lookups in
+        let further = isFurther
+        await withTaskGroup(of: (RequestKind, Result<MusicSearch, any Error>).self) { lookups in
             for kind in Self.order where found[kind] == nil {
                 lookups.addTask {
                     do {
-                        return (kind, .success(try await client.requestSearch(kind, words: words)))
+                        return (kind, .success(try await Self.search(kind, words, further: further, client: client)))
                     } catch {
                         return (kind, .failure(error))
                     }
@@ -219,20 +241,29 @@ struct AskForItSection: View {
             }
             for await (kind, result) in lookups {
                 switch result {
-                case .success(let candidates): found[kind] = candidates
+                case .success(let search):
+                    found[kind] = search.results
+                    if search.canLookFurther { canLookFurther = true }
                 case .failure(let error): problem = Self.why(error)
                 }
             }
         }
     }
 
+    private static func search(
+        _ kind: RequestKind, _ words: String, further: Bool, client: MeleteClient
+    ) async throws -> MusicSearch {
+        guard further else { return try await client.musicSearch(kind, words: words) }
+        return MusicSearch(results: try await client.requestSearch(kind, words: words), canLookFurther: false)
+    }
+
     /// Why a lookup failed, in words.
     private static func why(_ error: any Error) -> String {
         switch error {
         case MeleteError.http(status: 409, _, _):
-            "Your server can't look music up: MusicBrainz is off in its settings."
+            "Your server can't look music up: that's off in its settings."
         case MeleteError.http(status: 502, _, _):
-            "MusicBrainz is busy, so not everything could be looked up."
+            "The music catalogue is busy, so not everything could be looked up."
         default:
             (error as? MeleteError)?.errorDescription ?? error.localizedDescription
         }
@@ -243,9 +274,9 @@ struct AskForItSection: View {
         asking = candidate
         defer { asking = nil }
         do {
-            let request = try await client.askFor(candidate)
-            asked[candidate] = request.id
-            answers[candidate] = request.standing
+            let answer = try await client.askFor(candidate)
+            asked[candidate] = answer.requestId
+            answers[candidate] = answer.standing
         } catch MeleteError.http(status: 409, _, let detail) {
             answers[candidate] = detail ?? "Asked for already"
         } catch {
@@ -269,13 +300,16 @@ struct AskForItSection: View {
         if let id = candidate.requested ?? asked[candidate] { return id }
         guard let client = AppSession.shared.client else { return nil }
         do {
-            let request = try await client.askFor(candidate)
-            asked[candidate] = request.id
-            return request.id
+            // Always a request: only artists and albums are looked up first.
+            let id = try await client.askFor(candidate).requestId
+            asked[candidate] = id
+            return id
         } catch MeleteError.http(status: 409, _, let detail) {
             // Asked for since the search: looking again finds the request.
-            let again = try? await client.requestSearch(.song, words: term)
-            if let id = again?.first(where: { $0.mbRecordingId == candidate.mbRecordingId })?.requested {
+            let again = try? await Self.search(.song, term, further: isFurther, client: client).results
+            if let id = again?.first(where: {
+                $0.mbRecordingId == candidate.mbRecordingId && $0.deezerId == candidate.deezerId
+            })?.requested {
                 asked[candidate] = id
                 return id
             }

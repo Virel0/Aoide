@@ -21,7 +21,7 @@ public enum RequestKind: String, Codable, Sendable, CaseIterable {
     }
 }
 
-/// Something MusicBrainz knows, as a request search finds it.
+/// Something that can be asked for, as a request search finds it.
 public struct RequestCandidate: Decodable, Equatable, Hashable, Sendable {
     public let kind: RequestKind
     /// An artist's, and an album's or song's first artist.
@@ -30,6 +30,10 @@ public struct RequestCandidate: Decodable, Equatable, Hashable, Sendable {
     public let mbReleaseGroupId: String?
     /// A song's.
     public let mbRecordingId: String?
+    /// What to ask for it by when ``MeleteClient/musicSearch(_:words:)`` found it in
+    /// its quicker catalogue; then none of the ids above are there. Nil otherwise,
+    /// and from servers before 0.17.
+    public let deezerId: Int64?
     /// The title, or an artist's name.
     public let title: String
     public let year: Int?
@@ -60,6 +64,65 @@ public struct RequestCandidate: Decodable, Equatable, Hashable, Sendable {
         let telling = detail.flatMap { $0.caseInsensitiveCompare(kind.word) == .orderedSame ? nil : $0 }
         return ([kind.word, artist, year.map(String.init), telling] as [String?]).compactMap { $0 }
             .joined(separator: " · ")
+    }
+}
+
+/// What a search for music to ask for found.
+public struct MusicSearch: Equatable, Sendable {
+    public let results: [RequestCandidate]
+    /// Whether ``MeleteClient/requestSearch(_:words:)`` may find what this didn't:
+    /// these came from the quicker catalogue, and the server has the fuller one on.
+    public let canLookFurther: Bool
+
+    public init(results: [RequestCandidate], canLookFurther: Bool) {
+        self.results = results
+        self.canLookFurther = canLookFurther
+    }
+}
+
+/// Music asked for that the server hasn't made a request of yet: what says which
+/// artist or album is meant was busy, and is asked again in the background.
+public struct RequestLookedUp: Decodable, Equatable, Identifiable, Sendable {
+    public enum State: String, Decodable, Sendable {
+        case lookingUp = "looking_up"
+        case givenUp = "given_up"
+    }
+
+    /// Its id in this list, not a request's.
+    public let id: Int64
+    public let state: State
+    public let kind: RequestKind
+    public let title: String
+    /// An album's artist.
+    public let artist: String?
+
+    /// Where it stands, in words. The server's own reason for giving up is left
+    /// out: it can say where the music was looked up.
+    public var standing: String {
+        switch state {
+        case .lookingUp: "Still being looked up"
+        case .givenUp: "Couldn't be looked up. Ask for it again from Search."
+        }
+    }
+}
+
+/// What asking for music came to.
+public enum AskedFor: Equatable, Sendable {
+    case request(MusicRequest)
+    /// Kept, and made a request once it's looked up.
+    case lookingUp(RequestLookedUp)
+
+    /// Where it stands, in words.
+    public var standing: String {
+        switch self {
+        case .request(let request): request.standing
+        case .lookingUp(let lookedUp): lookedUp.standing
+        }
+    }
+
+    /// The request made of it, if there is one yet.
+    public var requestId: Int64? {
+        if case .request(let request) = self { request.id } else { nil }
     }
 }
 
@@ -144,6 +207,10 @@ public struct MusicRequest: Decodable, Equatable, Identifiable, Sendable {
     public let state: State
     /// Why it was declined.
     public let reason: String?
+    /// Why it still waits although this user's requests are approved at once, in the
+    /// server's words: usually it could go in more than one library. Nil otherwise,
+    /// and from servers before 0.17.
+    public let waitsBecause: String?
     /// Unix seconds.
     public let createdAt: Int64
     /// Unix seconds it was approved or declined.
