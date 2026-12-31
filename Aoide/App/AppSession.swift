@@ -145,12 +145,15 @@ final class AppSession {
     }
 
     /// Quick Connect's first half: the address is checked and a code made for this
-    /// device, to show until someone approves it in Melete's web UI.
-    func startQuickConnect(serverAddress: String) async throws -> (client: MeleteClient, code: QuickConnectCode) {
+    /// device, to show until someone approves it in Melete's web UI. `username`, when
+    /// typed, has Melete show this device to them where they're signed in.
+    func startQuickConnect(
+        serverAddress: String, username: String
+    ) async throws -> (client: MeleteClient, code: QuickConnectCode) {
         let serverURL = try MeleteClient.normalizeServerURL(serverAddress)
         let anonymous = MeleteClient(serverURL: serverURL, device: Self.deviceProfile)
         _ = try await anonymous.serverInfo()
-        return (anonymous, try await anonymous.startQuickConnect())
+        return (anonymous, try await anonymous.startQuickConnect(username: username))
     }
 
     /// Quick Connect's second half, asked every few seconds: false while the code

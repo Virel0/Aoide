@@ -89,9 +89,11 @@ struct HTTPTests {
     @Test("Quick Connect waits, then signs in once approved")
     func quickConnect() async throws {
         let polls = Counter()
-        let client = StubServer.client(host: "qc.test") { request, _ in
+        let client = StubServer.client(host: "qc.test") { request, body in
             switch request.url?.path() {
             case "/api/v1/auth/quick-connect":
+                let sent = (try? JSONSerialization.jsonObject(with: body)) as? [String: String]
+                guard sent?["username"] == "bea", sent?["device_name"] != nil else { return (400, Data()) }
                 return (200, Fixture.json(["code": "482913", "secret": "s3cret", "expires_in": 300]))
             case "/api/v1/auth/quick-connect/poll":
                 return polls.next() == 0 ? (202, Data()) : (200, Fixture.session(9, "bea"))
@@ -99,7 +101,7 @@ struct HTTPTests {
                 return (404, Data())
             }
         }.signedOut()
-        let code = try await client.startQuickConnect()
+        let code = try await client.startQuickConnect(username: " bea ")
         #expect(code.code == "482913" && code.expiresIn == 300)
         #expect(try await client.pollQuickConnect(secret: code.secret) == nil)
         let approved = try await client.pollQuickConnect(secret: code.secret)

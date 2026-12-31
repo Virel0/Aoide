@@ -55,10 +55,79 @@ struct MusicRequestTests {
         // Its type, Album, says its kind again and is left out.
         #expect(found[0].about == "Album · The Quiet Engines · 2019")
         let asked = try await client.askFor(found[0])
-        #expect(asked.id == 9 && asked.state == .requested)
+        #expect(asked.requestId == 9 && asked.standing == "Waiting for approval")
         let mine = try await client.musicRequests()
         #expect(mine.first?.standing == "On its way, 42%")
         try await client.withdrawRequest(id: 9)
+    }
+
+    private static func quick(_ id: Int, _ kind: String, _ title: String) -> [String: Any] {
+        [
+            "kind": kind, "tmdb_id": NSNull(), "mb_artist_id": NSNull(), "mb_release_group_id": NSNull(),
+            "mb_recording_id": NSNull(), "title": title, "year": NSNull(), "artist": "The Quiet Engines",
+            "detail": NSNull(), "in_library": false, "wanted": false, "requested": NSNull(), "poster": NSNull(),
+            "deezer_id": id,
+        ]
+    }
+
+    @Test("the quicker search's results are asked for by its id alone, and may first be looked up")
+    func quickSearch() async throws {
+        let client = StubServer.client(host: "quick.test") { request, body in
+            let sent = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+            switch (request.httpMethod, request.url?.path()) {
+            case ("GET", "/api/v1/requests/search/music"):
+                guard request.query("q") == "low tied" else { return (400, Data()) }
+                return (200, Fixture.json([
+                    "source": "Deezer", "musicbrainz": true,
+                    "results": [Self.quick(71, "song", "Low Tide"), Self.quick(72, "album", "Low Tide")],
+                ]))
+            case ("POST", "/api/v1/requests"):
+                guard sent?.count == 2 else { return (400, Data()) }
+                if sent?["deezer_id"] as? Int == 71 { return (201, Fixture.json(Self.request("requested"))) }
+                return (202, Fixture.json([
+                    "id": 3, "state": "looking_up", "kind": "album", "deezer_id": 72, "title": "Low Tide",
+                    "artist": "The Quiet Engines", "asked_at": 1, "tries": 1, "next_at": 31, "why": NSNull(),
+                ]))
+            case ("GET", "/api/v1/requests/looking-up"):
+                return (200, Fixture.json([[
+                    "id": 3, "state": "given_up", "kind": "album", "deezer_id": 72, "title": "Low Tide",
+                    "artist": NSNull(), "asked_at": 1, "tries": 9, "next_at": NSNull(), "why": "Deezer didn't answer",
+                ]]))
+            case ("DELETE", "/api/v1/requests/looking-up/3"):
+                return (204, Data())
+            default:
+                return (404, Data())
+            }
+        }
+        let found = try await client.musicSearch(.song, words: "low tied ")
+        #expect(found.canLookFurther)
+        #expect(try await client.askFor(found.results[0]).requestId == 9)
+        let album = try await client.askFor(found.results[1])
+        #expect(album.requestId == nil)
+        #expect(album.standing == "Still being looked up")
+        let waiting = try await client.requestsLookedUp()
+        #expect(waiting.map(\.standing) == ["Couldn't be looked up. Ask for it again from Search."])
+        try await client.takeBackLookedUp(id: 3)
+    }
+
+    @Test("a server without the quicker search is searched as before, and has nothing being looked up")
+    func olderServer() async throws {
+        let client = StubServer.client(host: "older-search.test") { request, _ in
+            request.url?.path() == "/api/v1/requests/search" ? (200, Fixture.json([Self.album()])) : (404, Data())
+        }
+        let found = try await client.musicSearch(.album, words: "low tide")
+        #expect(found.results.map(\.title) == ["Low Tide"])
+        #expect(!found.canLookFurther)
+        #expect(try await client.requestsLookedUp().isEmpty)
+    }
+
+    @Test("a request says why it waits when it should have been approved at once")
+    func waitsBecause() throws {
+        var request = Self.request("requested")
+        #expect(try JSONDecoder.melete.decode(MusicRequest.self, from: Fixture.json(request)).waitsBecause == nil)
+        request["waits_because"] = "there's more than one music library; choose one"
+        let waiting = try JSONDecoder.melete.decode(MusicRequest.self, from: Fixture.json(request))
+        #expect(waiting.waitsBecause == "there's more than one music library; choose one")
     }
 
     @Test("a request says where it stands")

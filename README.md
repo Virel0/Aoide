@@ -65,7 +65,7 @@ desk counts on the phone.
 - **Import a Spotify playlist** and see what your server has and what it lacks
 
 ### History and taste
-- **Replay**: this month, this year or all time, from the play history
+- **Replay**: this month, this year or all time, from the play history, with when you listen, your genres and the artists new to you
 - **Taste flags**: *Not Interested* keeps a track out of mixes, stations, shuffle and every smart playlist; *Don't Count Plays* keeps it out of the history
 - Activity tags on plays: Gaming, Focus, Chores, Commute
 
