@@ -15,6 +15,11 @@ installed through TestFlight). Versions are the app's own: 1.0 (2) is version
   whenever any of its AI is on. With an older Melete nothing changes.
 
 ### Fixed
+- With an away address set, a request that fails because the connection dropped
+  for a moment is sent once more when Melete answers again at the same address,
+  such as over the VPN on cellular. Before, that happened only when Aoide
+  switched address. Nothing that could have arrived the first time is sent
+  twice, unless it only reads.
 - A playlist opened while your server can't be reached loads by itself once it
   can, within seconds or as soon as the VPN comes up, instead of staying on
   "Couldn't reach your server" until you pulled down or left. Its songs aren't

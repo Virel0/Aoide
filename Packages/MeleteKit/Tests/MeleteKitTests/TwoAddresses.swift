@@ -13,6 +13,8 @@ final class TwoAddresses: URLProtocol, @unchecked Sendable {
         case unreachable
         /// Reached, maybe, but no answer came back in time.
         case timedOut
+        /// Fails the next request this way, then answers 200.
+        case failsOnce(URLError.Code)
     }
 
     private static let lock = NSLock()
@@ -51,13 +53,17 @@ final class TwoAddresses: URLProtocol, @unchecked Sendable {
         guard let url = request.url else { return }
         let answer = Self.lock.withLock { () -> Answer in
             Self.asked[Self.key(url), default: 0] += 1
-            return Self.answers[Self.key(url)] ?? .unreachable
+            let answer = Self.answers[Self.key(url)] ?? .unreachable
+            if case .failsOnce = answer { Self.answers[Self.key(url)] = .status(200) }
+            return answer
         }
         switch answer {
         case .unreachable:
             client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
         case .timedOut:
             client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
+        case .failsOnce(let code):
+            client?.urlProtocol(self, didFailWithError: URLError(code))
         case .status(let status):
             let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

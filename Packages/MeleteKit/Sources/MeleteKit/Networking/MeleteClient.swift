@@ -177,16 +177,17 @@ public struct MeleteClient: Sendable {
     /// differently by it (Quick Connect's 202 while it waits).
     ///
     /// A request that couldn't reach Melete waits for the look that failure
-    /// starts and, when that moved the route, is sent once more at the address
-    /// now in use: one sent just before a move (leaving home, a VPN coming up)
-    /// would otherwise fail for good. Only when it can't have arrived the first
-    /// time, or only reads, so nothing is done twice.
+    /// starts and, when that moved the route or found Melete answering where it
+    /// was, is sent once more at the address now in use: one sent just before a
+    /// move (leaving home, a VPN coming up), or as the VPN's connection dropped
+    /// for a moment, would otherwise fail for good. Only when it can't have
+    /// arrived the first time, or only reads, so nothing is done twice.
     func sendWithStatus(_ request: URLRequest, path: String) async throws -> (data: Data, status: Int) {
         do {
             return try await sendOnce(request, path: path)
         } catch let failure as UnreachableFailure {
-            await route.reportUnreachableAndWait()
-            guard let url = request.url, case let moved = routed(url), moved != url,
+            let answers = await route.reportUnreachableAndWait()
+            guard let url = request.url, case let moved = routed(url), answers || moved != url,
                   request.httpMethod == "GET" || Self.neverArrived(failure.error)
             else { throw MeleteError.transport(failure.error.localizedDescription) }
             var again = request

@@ -84,7 +84,7 @@ public actor AddressChooser {
     /// Looks again whenever a request fails to reach Melete; ``stop()`` ends it.
     public nonisolated func watchFailures() {
         route.whenUnreachable { [weak self] in
-            await self?.requestFailed()
+            await self?.requestFailed() ?? false
         }
     }
 
@@ -122,9 +122,11 @@ public actor AddressChooser {
     }
 
     /// A request couldn't reach Melete: looks, unless it looked a moment ago.
-    func requestFailed() async {
-        if let lastLook, ContinuousClock.now - lastLook < calm { return }
+    /// Whether an address answered that look.
+    func requestFailed() async -> Bool {
+        if let lastLook, ContinuousClock.now - lastLook < calm { return answered }
         await check()
+        return answered
     }
 
     private func look() async -> Choice {
